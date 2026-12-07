@@ -1264,16 +1264,19 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
     width: 22px;
   }
   @media (max-width: 599px) {
-    /* One swipeable row of chips right under the phone, so picking a use and
-       seeing the tap both happen on one screen with no page scrolling. */
+    /* Two swipeable rows of chips right under the phone, Personal then Business,
+       so picking a use and seeing the tap both happen on one screen. Each row
+       scrolls on its own and its title stays put. */
     .uses__main {
       gap: 14px;
     }
     .uses__picker {
-      display: flex;
-      gap: 22px;
+      gap: 6px;
+    }
+    .uses-opts {
+      flex-wrap: nowrap;
       margin-inline: calc(var(--gutter) * -1);
-      padding: 4px 44px 14px var(--gutter);
+      padding: 4px 44px 12px var(--gutter);
       overflow-x: auto;
       overscroll-behavior-x: contain;
       scroll-snap-type: x proximity;
@@ -1282,7 +1285,7 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
       -webkit-overflow-scrolling: touch;
       mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
     }
-    .uses__picker::-webkit-scrollbar {
+    .uses-opts::-webkit-scrollbar {
       display: none;
     }
     .uses__swipe {
@@ -1292,7 +1295,7 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
       justify-self: end;
       position: relative;
       z-index: 1;
-      /* overlap the rail's title row instead of taking a row of its own */
+      /* overlap the first row's title line instead of taking a line of its own */
       margin-bottom: calc(-1.15em - 18px);
       font-size: 0.78rem;
       color: var(--blue-soft);
@@ -1305,19 +1308,13 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
     .uses__swipe[data-done] {
       opacity: 0;
     }
-    .uses-group {
-      flex: none;
-    }
     .uses-group__title {
       font-size: var(--step-0);
-      margin-bottom: 8px;
+      margin-bottom: 4px;
     }
     .uses-group__swoosh,
     .uses-group__pitch {
       display: none;
-    }
-    .uses-opts {
-      flex-wrap: nowrap;
     }
     .uses-opt {
       flex: none;

@@ -43,15 +43,17 @@ export function initUses(root: HTMLElement) {
   };
   const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="uses-pick"]'));
 
-  // Phones show the uses as one swipeable row: keep the chosen chip in view.
-  const rail = q('.uses__picker');
+  // Phones show each group as its own swipeable row: keep the chosen chip in view.
+  const rows = Array.from(root.querySelectorAll<HTMLElement>('.uses-opts'));
   const swipeHint = q('[data-swipe]');
-  rail.addEventListener('scroll', () => swipeHint.toggleAttribute('data-done', rail.scrollLeft > 24), { passive: true });
+  rows.forEach((row) =>
+    row.addEventListener('scroll', () => swipeHint.toggleAttribute('data-done', rows.some((x) => x.scrollLeft > 24)), { passive: true }),
+  );
   radios.forEach((r) =>
     r.addEventListener('change', () => {
-      if (rail.scrollWidth <= rail.clientWidth + 4) return;
       const chip = r.closest<HTMLElement>('.uses-opt');
-      if (!chip) return;
+      const rail = chip?.closest<HTMLElement>('.uses-opts');
+      if (!chip || !rail || rail.scrollWidth <= rail.clientWidth + 4) return;
       const c = chip.getBoundingClientRect();
       const b = rail.getBoundingClientRect();
       rail.scrollTo({
