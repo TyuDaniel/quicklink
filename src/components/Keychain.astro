@@ -1,0 +1,140 @@
+---
+/**
+ * The Quick Link keychain, drawn in the poster's comic style.
+ *
+ *   <Keychain face="logo" />   the "Quick Link" face
+ *   <Keychain face="nfc" />    the tap-waves face
+ *
+ * Size it with CSS width on the root (it keeps its 300:540 shape).
+ * Recolour with CSS variables on the root or any parent:
+ *   --kc-body   disc plastic        (default white)
+ *   --kc-print  raised design       (default brand blue)
+ *   --kc-shade  rim shading         (default sky)
+ *   --kc-metal  ring + chain        (default silver)
+ *
+ * Animation hooks (transform origins are already set for you):
+ *   .kc__swing   everything, pivots at the top of the ring   -> pendulum swing
+ *   .kc__disc    disc only, pivots at the chain hole          -> secondary sway
+ *   .kc__face    the printed design                            -> swap / pop
+ *   .kc__waves path  the three NFC arcs (face="nfc")           -> pulse on tap
+ *   .kc__ring / .kc__chain
+ */
+interface Props {
+  face?: 'logo' | 'nfc';
+  class?: string;
+  /** Accessible name. Omit for decorative use. */
+  label?: string;
+  /** Hide ring + chain and show only the disc (viewBox tightens). */
+  discOnly?: boolean;
+  [key: string]: unknown;
+}
+const { face = 'logo', class: cls = '', label, discOnly = false, ...rest } = Astro.props;
+const viewBox = discOnly ? '10 204 280 318' : '0 0 300 540';
+---
+
+<svg
+  class:list={['kc', `kc--${face}`, cls]}
+  viewBox={viewBox}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  data-face={face}
+  {...rest}
+>
+  <g class="kc__swing">
+    {
+      !discOnly && (
+        <>
+          <g class="kc__ring">
+            <circle cx="150" cy="62" r="46" fill="none" stroke="var(--kc-line)" stroke-width="19" />
+            <circle cx="150" cy="62" r="46" fill="none" stroke="var(--kc-metal)" stroke-width="11" />
+            <path d="M112 38 A46 46 0 0 1 150 16" fill="none" stroke="var(--kc-metal-hi)" stroke-width="4" stroke-linecap="round" />
+            <path d="M118 96 A46 46 0 0 0 176 100" fill="none" stroke="var(--kc-metal-lo)" stroke-width="4" stroke-linecap="round" />
+          </g>
+          <g class="kc__chain">
+            <ellipse cx="150" cy="126" rx="11" ry="19" fill="none" stroke="var(--kc-line)" stroke-width="13" />
+            <ellipse cx="150" cy="126" rx="11" ry="19" fill="none" stroke="var(--kc-metal)" stroke-width="6" />
+            <rect x="143.5" y="138" width="13" height="38" rx="6.5" fill="var(--kc-metal)" stroke="var(--kc-line)" stroke-width="3.5" />
+            <ellipse cx="150" cy="188" rx="11" ry="19" fill="none" stroke="var(--kc-line)" stroke-width="13" />
+            <ellipse cx="150" cy="188" rx="11" ry="19" fill="none" stroke="var(--kc-metal)" stroke-width="6" />
+          </g>
+        </>
+      )
+    }
+
+    <g class="kc__disc">
+      <!-- hard comic depth -->
+      <circle cx="150" cy="250" r="25" fill="var(--kc-line)" />
+      <circle cx="150" cy="388" r="128" fill="var(--kc-line)" />
+      <!-- tab + disc -->
+      <circle cx="150" cy="240" r="24" fill="var(--kc-body)" stroke="var(--kc-line)" stroke-width="5" />
+      <circle cx="150" cy="376" r="128" fill="var(--kc-body)" stroke="var(--kc-line)" stroke-width="5" />
+      <path d="M131 256 Q150 246 169 256 L169 266 L131 266 Z" fill="var(--kc-body)" />
+      <circle cx="150" cy="238" r="9" fill="var(--kc-shade)" stroke="var(--kc-line)" stroke-width="4" />
+      <!-- raised rim -->
+      <circle cx="150" cy="376" r="107" fill="none" stroke="var(--kc-shade)" stroke-width="7" />
+      <path d="M62 316 A107 107 0 0 1 118 274" fill="none" stroke="var(--kc-body)" stroke-width="7" stroke-linecap="round" />
+
+      <g class="kc__face">
+        {
+          face === 'nfc' ? (
+            <g class="kc__waves" fill="none" stroke="var(--kc-print)" stroke-width="21" stroke-linecap="round">
+              <path d="M118.3 355.9 A30 30 0 0 1 118.3 396.1" />
+              <path d="M139.1 337.2 A58 58 0 0 1 139.1 414.8" />
+              <path d="M159.9 318.5 A86 86 0 0 1 159.9 433.5" />
+            </g>
+          ) : (
+            <g class="kc__logo" transform="rotate(-16 150 376)">
+              <text x="150" y="368" text-anchor="middle">Quick</text>
+              <text x="158" y="424" text-anchor="middle">Link</text>
+            </g>
+          )
+        }
+      </g>
+
+      <!-- gloss -->
+      <path class="kc__gloss" d="M48 352 A106 106 0 0 1 84 294" fill="none" stroke="var(--kc-body)" stroke-width="10" stroke-linecap="round" opacity="0.9" />
+    </g>
+
+    {
+      !discOnly && (
+        <g class="kc__chain kc__chain--front">
+          <rect x="143.5" y="200" width="13" height="40" rx="6.5" fill="var(--kc-metal)" stroke="var(--kc-line)" stroke-width="3.5" />
+        </g>
+      )
+    }
+  </g>
+</svg>
+
+<style>
+  .kc {
+    --kc-body: var(--white);
+    --kc-print: var(--blue);
+    --kc-shade: var(--sky);
+    --kc-line: var(--navy);
+    --kc-metal: oklch(0.86 0.025 260);
+    --kc-metal-hi: oklch(0.98 0.005 260);
+    --kc-metal-lo: oklch(0.7 0.04 260);
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .kc__swing {
+    transform-box: view-box;
+    transform-origin: 150px 18px;
+  }
+  .kc__disc {
+    transform-box: view-box;
+    transform-origin: 150px 238px;
+  }
+  .kc__face {
+    transform-box: view-box;
+    transform-origin: 150px 376px;
+  }
+  .kc__logo text {
+    font-family: var(--font-bubble);
+    font-size: 60px;
+    fill: var(--kc-print);
+    letter-spacing: 0.5px;
+  }
+</style>

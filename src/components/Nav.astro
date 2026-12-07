@@ -1,0 +1,275 @@
+---
+import Wordmark from './Wordmark.astro';
+import { nav } from '../data/site';
+---
+
+<header class="nav" data-nav>
+  <div class="nav__bar">
+    <a class="nav__logo" href="/#top" aria-label="Quick Link, back to top">
+      <Wordmark inline />
+    </a>
+
+    <nav class="nav__links" aria-label="Main">
+      {nav.map((item) => <a href={item.href} data-nav-link>{item.label}</a>)}
+    </nav>
+
+    <a class="btn btn--pop nav__buy" href="/#buy">Buy</a>
+
+    <button class="nav__toggle" type="button" aria-label="Open menu" aria-haspopup="dialog" data-nav-open>
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<dialog class="menu" data-nav-menu aria-label="Menu">
+  <div class="menu__inner">
+    <button class="menu__close" type="button" aria-label="Close menu" data-nav-close>
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M5 5 L19 19 M19 5 L5 19"></path>
+      </svg>
+    </button>
+    <nav class="menu__links" aria-label="Menu">
+      {
+        nav.map((item, i) => (
+          <a href={item.href} style={`--i:${i}`} data-nav-close>
+            {item.label}
+          </a>
+        ))
+      }
+      <a class="menu__buy" href="/#buy" style={`--i:${nav.length}`} data-nav-close>Buy yours</a>
+    </nav>
+  </div>
+</dialog>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-nav]');
+  const menu = document.querySelector<HTMLDialogElement>('[data-nav-menu]');
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-nav-open]');
+
+  openBtn?.addEventListener('click', () => menu?.showModal());
+  menu?.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t === menu || t.closest('[data-nav-close]')) menu.close();
+  });
+
+  // Mark the link for the section currently on screen.
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]'));
+  const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
+  // Watch every section, not only the linked ones, so the highlight clears in
+  // sections that have no nav link (the hero and the shop).
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('main section[id]'));
+  if (sections.length) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          links.forEach((a) => a.removeAttribute('aria-current'));
+          byId.get(entry.target.id)?.setAttribute('aria-current', 'true');
+        }
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    sections.forEach((s) => io.observe(s));
+  }
+
+  // Tuck the bar away while scrolling down, bring it back on the way up.
+  let last = window.scrollY;
+  window.addEventListener(
+    'scroll',
+    () => {
+      const y = window.scrollY;
+      if (!header) return;
+      header.toggleAttribute('data-tucked', y > last && y > 400);
+      header.toggleAttribute('data-scrolled', y > 24);
+      last = y;
+    },
+    { passive: true },
+  );
+</script>
+
+<style>
+  .nav {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: var(--z-nav);
+    padding: 14px var(--gutter) 0;
+    pointer-events: none;
+    transition: translate 0.45s var(--ease-out);
+  }
+  .nav[data-tucked] {
+    translate: 0 -130%;
+  }
+  .nav:focus-within {
+    translate: 0 0;
+  }
+  .nav__bar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: clamp(12px, 2vw, 28px);
+    max-width: var(--wrap);
+    margin-inline: auto;
+    padding: 8px 10px 8px 22px;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-pill);
+    box-shadow: var(--drop);
+  }
+  .nav__logo {
+    font-size: 1.55rem;
+    text-decoration: none;
+    padding-bottom: 0.12em;
+    transition: scale 0.4s var(--ease-spring);
+  }
+  .nav__logo:hover {
+    scale: 1.06;
+  }
+  .nav__links {
+    display: flex;
+    gap: 2px;
+    margin-inline: auto;
+  }
+  .nav__links a {
+    padding: 0.5em 0.8em;
+    font-weight: 600;
+    font-size: 0.98rem;
+    color: var(--navy);
+    text-decoration: none;
+    white-space: nowrap;
+    border-radius: var(--r-pill);
+    transition:
+      background-color 0.2s,
+      scale 0.35s var(--ease-spring);
+  }
+  .nav__links a:hover {
+    background: var(--sky);
+    scale: 1.06;
+  }
+  .nav__links a[aria-current] {
+    background: var(--navy);
+    color: var(--white);
+  }
+  .nav__buy {
+    min-height: 44px;
+    padding-inline: 1.5em;
+    box-shadow: 0 4px 0 var(--navy);
+  }
+  .nav__buy:hover {
+    box-shadow: 0 7px 0 var(--navy);
+  }
+  .nav__toggle {
+    display: none;
+    width: 46px;
+    height: 46px;
+    flex: none;
+    place-content: center;
+    gap: 5px;
+    background: var(--navy);
+    border-radius: 50%;
+  }
+  .nav__toggle span {
+    display: block;
+    width: 20px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--white);
+  }
+
+  @media (max-width: 1060px) {
+    .nav__links {
+      display: none;
+    }
+    .nav__buy {
+      margin-left: auto;
+    }
+    .nav__toggle {
+      display: grid;
+    }
+    .nav__bar {
+      padding-left: 18px;
+    }
+  }
+
+  /* ---- Full-screen bubble menu ---- */
+  .menu {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--blue);
+    color: var(--white);
+  }
+  .menu::backdrop {
+    background: var(--blue);
+  }
+  .menu[open] {
+    animation: menu-in 0.5s var(--ease-out);
+  }
+  @keyframes menu-in {
+    from {
+      clip-path: circle(0% at calc(100% - 48px) 44px);
+    }
+    to {
+      clip-path: circle(150% at calc(100% - 48px) 44px);
+    }
+  }
+  .menu__inner {
+    min-height: 100%;
+    display: grid;
+    place-items: center;
+    padding: 88px var(--gutter) 48px;
+    background-image: radial-gradient(oklch(0.3 0.12 263 / 0.25) 1.6px, transparent 1.8px);
+    background-size: 12px 12px;
+  }
+  .menu__close {
+    position: absolute;
+    top: 22px;
+    right: calc(var(--gutter) + 10px);
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    color: var(--navy);
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: 50%;
+    box-shadow: 0 4px 0 var(--navy);
+  }
+  .menu__links {
+    display: grid;
+    gap: clamp(6px, 1.6vh, 16px);
+    justify-items: center;
+  }
+  .menu__links a {
+    font-family: var(--font-bubble);
+    font-size: clamp(1.9rem, 8vw, 3rem);
+    line-height: 1.1;
+    color: var(--white);
+    text-decoration: none;
+    -webkit-text-stroke: 0.07em var(--navy);
+    paint-order: stroke fill;
+    text-shadow: 0 0.08em 0 var(--navy);
+    padding: 0.08em 0.4em;
+  }
+  .menu[open] .menu__links a {
+    animation: menu-link 0.6s var(--ease-spring) calc(0.12s + var(--i) * 0.05s) backwards;
+  }
+  @keyframes menu-link {
+    from {
+      opacity: 0;
+      translate: 0 40px;
+      scale: 0.6;
+    }
+  }
+  .menu__links a:hover,
+  .menu__links a:focus-visible {
+    color: var(--pop);
+  }
+  .menu__links .menu__buy {
+    margin-top: 0.3em;
+    color: var(--pop);
+  }
+</style>

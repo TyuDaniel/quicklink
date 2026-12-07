@@ -1,0 +1,66 @@
+---
+/**
+ * The puffy cloud bubble from the poster's "1. Choose / 2. Programme / 3. Tap & go" steps.
+ * Content goes in the slot and is centred inside the cloud.
+ *
+ *   <Cloud><h3>Choose</h3><p>…</p></Cloud>
+ *
+ * Colours: --cloud-fill (default white), --cloud-line (default navy).
+ * Size with CSS width; the cloud keeps a 400:290 shape.
+ * Animation hook: .cloud__shape (the SVG puff).
+ */
+interface Props {
+  class?: string;
+  as?: string;
+  [key: string]: unknown;
+}
+const { class: cls = '', as: Tag = 'div', ...rest } = Astro.props;
+---
+
+<Tag class:list={['cloud', cls]} {...rest}>
+  <svg class="cloud__shape" viewBox="-8 0 416 300" aria-hidden="true" preserveAspectRatio="none">
+    <path
+      class="cloud__depth"
+      d="M70 248 C22 252 0 208 20 176 C-4 132 28 90 76 100 C88 50 152 26 196 58 C236 18 320 34 326 94 C382 94 410 154 378 192 C400 238 356 264 322 250 C298 286 236 286 212 258 C184 292 108 290 70 248 Z"
+    ></path>
+    <path
+      class="cloud__body"
+      d="M70 236 C22 240 0 196 20 164 C-4 120 28 78 76 88 C88 38 152 14 196 46 C236 6 320 22 326 82 C382 82 410 142 378 180 C400 226 356 252 322 238 C298 274 236 274 212 246 C184 280 108 278 70 236 Z"
+    ></path>
+  </svg>
+  <div class="cloud__content"><slot /></div>
+</Tag>
+
+<style>
+  .cloud {
+    --cloud-fill: var(--white);
+    --cloud-line: var(--navy);
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 400 / 290;
+    color: var(--navy);
+  }
+  .cloud__shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .cloud__depth {
+    fill: var(--cloud-line);
+  }
+  .cloud__body {
+    fill: var(--cloud-fill);
+    stroke: var(--cloud-line);
+    stroke-width: 5;
+    vector-effect: non-scaling-stroke;
+  }
+  .cloud__content {
+    position: relative;
+    width: 68%;
+    padding-top: 6%;
+    text-align: center;
+  }
+</style>

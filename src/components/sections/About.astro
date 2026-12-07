@@ -1,0 +1,658 @@
+---
+/**
+ * About us: the team's story, their real poster pinned to the wall, three
+ * "made by us" stamps and (once site.ts has entries) sticker name badges.
+ *
+ *   <About />                      uses about.team from site.ts
+ *   <About team={[{ name, role }]} /> override (dev preview)
+ *
+ * Motion lives in scripts/sections/about.ts.
+ */
+import { Image, getImage } from 'astro:assets';
+import poster from '../../assets/poster.jpeg';
+import Doodle from '../Doodle.astro';
+import { about } from '../../data/site';
+
+type Member = { name: string; role: string };
+interface Props {
+  team?: Member[];
+}
+const { team = about.team } = Astro.props;
+const school = about.school.trim();
+
+// Big version for the "closer look" dialog and the no-JS link target.
+const big = await getImage({ src: poster, width: 1186, format: 'webp' });
+
+const posterAlt =
+  'The Quick Link poster the team designed: bubble lettering, two white and blue keychains, and the three steps Choose, Programme, Tap and go';
+
+/* Story: split into sentences so a question can get a marker underline.
+   For "…a simple question: why is…?" only the part after the colon is marked. */
+type Bit = { text: string; mark?: boolean };
+function storyBits(p: string): Bit[] {
+  const sentences = p.split(/(?<=[.?!])\s+/);
+  const out: Bit[] = [];
+  sentences.forEach((s, i) => {
+    const sep = i < sentences.length - 1 ? ' ' : '';
+    if (s.trim().endsWith('?')) {
+      const c = s.lastIndexOf(': ');
+      if (c > -1) {
+        out.push({ text: s.slice(0, c + 2) });
+        out.push({ text: s.slice(c + 2), mark: true });
+      } else out.push({ text: s, mark: true });
+      if (sep) out.push({ text: sep });
+    } else out.push({ text: s + sep });
+  });
+  return out;
+}
+const story = about.story.map(storyBits);
+// Keep hyphenated words ("3D-printed") from breaking at the hyphen.
+const keep = (t: string) => t.split(/(\S+-\S+)/).map((text, i) => ({ text, nowrap: i % 2 === 1 }));
+
+/* Stamp shapes (viewBox 0 0 160 160). */
+const C = 80;
+// Scalloped rosette
+const N = 14;
+const R = 62;
+const rosette = (() => {
+  const pt = (i: number) => {
+    const a = (i / N) * Math.PI * 2 - Math.PI / 2;
+    return `${(C + Math.cos(a) * R).toFixed(1)} ${(C + Math.sin(a) * R).toFixed(1)}`;
+  };
+  let d = `M${pt(0)}`;
+  for (let i = 1; i <= N; i++) d += ` A15 15 0 0 1 ${pt(i)}`;
+  return d + ' Z';
+})();
+// Postage stamp with perforated edges (clockwise, notches cut inward)
+const stampPath = (() => {
+  const x0 = 16, y0 = 20, x1 = 144, y1 = 140, r = 5.2, step = 16;
+  const along = (from: number, to: number) => {
+    const n = Math.round(Math.abs(to - from) / step);
+    const dir = Math.sign(to - from);
+    return Array.from({ length: n - 1 }, (_, i) => from + dir * step * (i + 1));
+  };
+  let d = `M${x0} ${y0}`;
+  for (const x of along(x0, x1)) d += ` L${x - r} ${y0} A${r} ${r} 0 0 0 ${x + r} ${y0}`;
+  d += ` L${x1} ${y0}`;
+  for (const y of along(y0, y1)) d += ` L${x1} ${y - r} A${r} ${r} 0 0 0 ${x1} ${y + r}`;
+  d += ` L${x1} ${y1}`;
+  for (const x of along(x1, x0)) d += ` L${x + r} ${y1} A${r} ${r} 0 0 0 ${x - r} ${y1}`;
+  d += ` L${x0} ${y1}`;
+  for (const y of along(y1, y0)) d += ` L${x0} ${y + r} A${r} ${r} 0 0 0 ${x0} ${y - r}`;
+  return d + ' Z';
+})();
+
+/* Team badges: blob avatars in rotating brand blues. */
+const blobs = [
+  'M50 8 C74 6 94 22 92 48 C90 74 72 94 46 92 C20 90 6 70 8 46 C10 22 28 10 50 8 Z',
+  'M54 6 C80 10 96 30 90 56 C84 82 62 96 38 90 C14 84 2 60 10 36 C16 16 32 4 54 6 Z',
+  'M46 6 C70 4 90 16 94 42 C98 68 80 92 52 94 C24 96 6 78 6 50 C6 26 24 8 46 6 Z',
+  'M52 10 C78 6 96 28 92 54 C88 78 66 96 42 92 C18 88 4 66 8 42 C12 22 30 12 52 10 Z',
+];
+const blobFills = ['var(--blue)', 'var(--blue-soft)', 'var(--blue-mid)', 'oklch(0.78 0.11 262)'];
+const tilts = [-4, 3, -2, 4.5, -3.5, 2];
+const initial = (name: string) => (name.trim()[0] || '?').toUpperCase();
+---
+
+<section id="about" class="section world-navy about" aria-labelledby="about-title">
+  <div class="about-dots halftone" aria-hidden="true"></div>
+  <div class="wrap about-grid">
+    <header class="about-head">
+      <h2 id="about-title" class="title title--xl extrude" data-letters>About us</h2>
+      {school && <p class="about-school marker">{school}</p>}
+    </header>
+
+    {
+      story.map((bits, i) => (
+        <p class:list={['about-p', `about-p--${i + 1}`]}>
+          {bits.map((b) =>
+            b.mark ? (
+              <mark class="about-mark">{keep(b.text).map((k) => (k.nowrap ? <span class="about-nowrap">{k.text}</span> : k.text))}</mark>
+            ) : (
+              keep(b.text).map((k) => (k.nowrap ? <span class="about-nowrap">{k.text}</span> : k.text))
+            ),
+          )}
+        </p>
+      ))
+    }
+
+    <figure class="about-poster" data-parallax="0.18">
+      <a class="about-poster__frame" href={big.src} data-poster-open>
+        <span class="about-tape about-tape--l" aria-hidden="true"></span>
+        <span class="about-tape about-tape--r" aria-hidden="true"></span>
+        <Image
+          src={poster}
+          alt={posterAlt}
+          widths={[320, 480, 640, 900]}
+          sizes="(min-width: 1100px) 400px, (min-width: 760px) 38vw, 74vw"
+          loading="lazy"
+          class="about-poster__img"
+        />
+        <span class="sr-only">(open a closer look)</span>
+      </a>
+      <figcaption class="about-poster__cap">
+        <Doodle name="arrow" class="about-poster__arrow" weight={6} data-draw />
+        <span class="marker">our poster</span>
+      </figcaption>
+    </figure>
+
+    <div class="about-made">
+      <ul class="about-stamps" aria-label="Every Quick Link is">
+        <li class="about-stamp about-stamp--1">
+          <svg class="about-stamp__shape" viewBox="0 0 160 160" aria-hidden="true">
+            <circle cx="86" cy="87" r="68" fill="var(--about-shadow)" />
+            <circle cx="80" cy="80" r="68" fill="var(--white)" />
+            <circle cx="80" cy="80" r="57" fill="none" stroke="var(--blue)" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" />
+            <g fill="none" stroke="var(--navy)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+              <g transform="translate(2 -16)">
+                <path d="M62 82 L94 48 C97 45 101 45 104 48 C107 51 107 55 104 58 L72 92 L58 97 Z" fill="var(--sky)" />
+                <path d="M88 54 L98 64" />
+                <path d="M62 82 L72 92" />
+              </g>
+              <path d="M44 86 C50 80 56 88 62 82" stroke="var(--blue)" />
+            </g>
+          </svg>
+          <span class="about-stamp__word">Designed</span>
+        </li>
+        <li class="about-stamp about-stamp--2">
+          <svg class="about-stamp__shape" viewBox="0 0 160 160" aria-hidden="true">
+            <path d={rosette} fill="var(--about-shadow)" transform="translate(6 7)" />
+            <path d={rosette} fill="var(--blue-soft)" />
+            <circle cx="80" cy="80" r="50" fill="none" stroke="var(--navy)" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round" />
+            <g fill="none" stroke="var(--navy)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+              <g transform="translate(0 -4)">
+                <rect x="64" y="32" width="32" height="18" rx="4" fill="var(--white)" />
+                <path d="M68 50 L92 50 L84 63 L76 63 Z" fill="var(--white)" />
+                <path d="M80 63 L80 69" />
+                <path d="M60 77 L100 77" />
+                <path d="M64 85 L96 85" />
+              </g>
+            </g>
+          </svg>
+          <span class="about-stamp__word">3D-printed</span>
+        </li>
+        <li class="about-stamp about-stamp--3">
+          <svg class="about-stamp__shape" viewBox="0 0 160 160" aria-hidden="true">
+            <path d={stampPath} fill="var(--about-shadow)" transform="translate(6 7)" />
+            <path d={stampPath} fill="var(--sky)" />
+            <rect x="28" y="32" width="104" height="96" rx="10" fill="none" stroke="var(--navy)" stroke-width="2.5" />
+            <g fill="none" stroke="var(--navy)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+              <g transform="translate(0 -4)">
+                <circle cx="58" cy="66" r="13" fill="var(--white)" />
+                <path d="M80 56 C85 62 85 70 80 76" stroke="var(--blue)" />
+                <path d="M90 48 C99 58 99 74 90 84" stroke="var(--blue)" />
+                <path d="M100 40 C113 54 113 78 100 92" stroke="var(--blue)" />
+              </g>
+            </g>
+          </svg>
+          <span class="about-stamp__word">Programmed</span>
+        </li>
+      </ul>
+      <p class="about-byus marker" aria-hidden="true">
+        <Doodle name="arrow-right" class="about-byus__arrow" weight={6} />
+        <span>by us!</span>
+      </p>
+    </div>
+
+    {
+      team.length > 0 && (
+        <div class="about-team">
+          <h3 class="about-team__title title title--s">Meet the team</h3>
+          <ul class="about-tags" data-pop-group>
+            {team.map((m, i) => (
+              <li class="about-tags__item">
+               <div
+                class="about-tag"
+                style={`--tilt:${tilts[i % tilts.length]}deg; --blob:${blobFills[i % blobFills.length]}`}
+               >
+                <p class="about-tag__head">
+                  <span class="about-tag__hello">Hello,</span>
+                  <span class="about-tag__im">I'm</span>
+                </p>
+                <div class="about-tag__body">
+                  <svg class="about-tag__avatar" viewBox="0 0 100 100" aria-hidden="true">
+                    <path d={blobs[i % blobs.length]} transform="translate(3 5)" fill="var(--navy)" />
+                    <path d={blobs[i % blobs.length]} fill="var(--blob)" stroke="var(--navy)" stroke-width="4" />
+                    <text x="50" y="66" text-anchor="middle">
+                      {initial(m.name)}
+                    </text>
+                  </svg>
+                  <p class="about-tag__name">{m.name}</p>
+                  <p class="about-tag__role">{m.role}</p>
+                </div>
+               </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+  </div>
+
+  <dialog class="about-look" data-poster-dialog aria-label="The Quick Link poster">
+    <div class="about-look__inner">
+      <button class="about-look__close" type="button" data-poster-close aria-label="Close">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 5 L19 19 M19 5 L5 19"></path>
+        </svg>
+      </button>
+      <img class="about-look__img" src={big.src} width={big.attributes.width} height={big.attributes.height} alt={posterAlt} loading="lazy" decoding="async" />
+    </div>
+  </dialog>
+</section>
+
+<script>
+  import '../../scripts/sections/about';
+</script>
+
+<style>
+  .about {
+    --about-shadow: var(--blue);
+    overflow-x: clip;
+  }
+  .about-dots {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    color: oklch(1 0 0 / 0.07);
+    mask-image: radial-gradient(ellipse at 85% 30%, black, transparent 60%);
+    pointer-events: none;
+  }
+
+  /* ---------- Layout ---------- */
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'p1'
+      'poster'
+      'p2'
+      'made'
+      'team';
+    row-gap: clamp(24px, 4vw, 40px);
+  }
+  .about-head {
+    grid-area: head;
+  }
+  .about-p--1 {
+    grid-area: p1;
+  }
+  .about-p--2 {
+    grid-area: p2;
+  }
+  .about-poster {
+    grid-area: poster;
+  }
+  .about-made {
+    grid-area: made;
+  }
+  .about-team {
+    grid-area: team;
+  }
+  @media (min-width: 900px) {
+    .about-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      grid-template-areas:
+        'head poster'
+        'p1 poster'
+        'p2 poster'
+        'made poster'
+        'team team';
+      grid-template-rows: auto auto auto 1fr auto;
+      column-gap: clamp(48px, 6vw, 96px);
+      row-gap: 28px;
+    }
+  }
+
+  /* ---------- Story ---------- */
+  .about-school {
+    margin-top: 0.9em;
+    color: var(--blue-soft);
+    font-size: var(--step-0);
+    rotate: -2deg;
+    width: fit-content;
+  }
+  .about-p {
+    font-size: clamp(1.2rem, 1rem + 0.85vw, 1.7rem);
+    line-height: 1.45;
+    font-weight: 500;
+    max-width: 33ch;
+    text-wrap: pretty;
+  }
+  .about-p--1 {
+    color: var(--fg);
+  }
+  .about-p--2 {
+    color: var(--fg-soft);
+  }
+  .about-nowrap {
+    white-space: nowrap;
+  }
+  .about-mark {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 16' preserveAspectRatio='none'%3E%3Cpath d='M3 10 C60 4 120 13 180 8 C220 5 260 7 297 9' fill='none' stroke='%23749bfa' stroke-width='5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")
+      left bottom / 100% 0.36em no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding-bottom: 0.14em;
+    color: var(--white);
+    font-weight: 650;
+  }
+
+  /* ---------- Poster pinned to the wall ---------- */
+  .about-poster {
+    position: relative;
+    justify-self: center;
+    width: min(78vw, 400px);
+    margin-top: 18px;
+    margin-bottom: 84px;
+  }
+  @media (min-width: 900px) {
+    .about-poster {
+      align-self: start;
+      width: min(100%, 420px);
+      margin-top: 40px;
+    }
+  }
+  .about-poster__frame {
+    position: relative;
+    display: block;
+    padding: 10px 10px 14px;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: 6px;
+    box-shadow: 12px 12px 0 var(--blue);
+    rotate: 3.5deg;
+    transition:
+      rotate 0.6s var(--ease-spring),
+      translate 0.45s var(--ease-pop),
+      box-shadow 0.45s var(--ease-pop);
+  }
+  .about-poster__frame:hover,
+  .about-poster__frame:focus-visible {
+    rotate: 0deg;
+    translate: 0 -12px;
+    box-shadow: 18px 26px 0 var(--blue);
+  }
+  .about-poster__frame:focus-visible {
+    outline-offset: 8px;
+  }
+  .about-poster__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+  }
+  .about-tape {
+    position: absolute;
+    z-index: 2;
+    top: -16px;
+    width: 96px;
+    height: 32px;
+    background: oklch(0.93 0.035 257 / 0.82);
+    clip-path: polygon(
+      0 8%, 6% 0, 12% 10%, 18% 0, 82% 0, 88% 10%, 94% 0, 100% 8%,
+      100% 92%, 94% 100%, 88% 90%, 82% 100%, 18% 100%, 12% 90%, 6% 100%, 0 92%
+    );
+  }
+  .about-tape--l {
+    left: -30px;
+    rotate: -38deg;
+  }
+  .about-tape--r {
+    right: -30px;
+    rotate: 36deg;
+  }
+  .about-poster__cap {
+    position: absolute;
+    left: 4px;
+    bottom: -62px;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    color: var(--white);
+    rotate: -5deg;
+    pointer-events: none;
+  }
+  .about-poster__cap .marker {
+    font-size: var(--step-1);
+    letter-spacing: 0.04em;
+    padding-top: 18px;
+  }
+  .about-poster__arrow {
+    width: 46px;
+    color: var(--blue-soft);
+    transform: rotate(180deg) scaleX(-1);
+  }
+
+  /* ---------- Stamps ---------- */
+  .about-made {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 4px;
+    margin-top: 12px;
+  }
+  .about-stamps {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: clamp(2px, 1.5vw, 18px);
+    align-items: center;
+  }
+  .about-stamp {
+    position: relative;
+    width: clamp(98px, 28vw, 168px);
+    aspect-ratio: 1;
+    container-type: inline-size;
+    display: grid;
+    place-items: center;
+    transform-origin: 50% 60%;
+  }
+  .about-stamp--1 {
+    rotate: -8deg;
+  }
+  .about-stamp--2 {
+    rotate: 6deg;
+    margin-top: 18px;
+  }
+  .about-stamp--3 {
+    rotate: -3deg;
+  }
+  .about-stamp__shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .about-stamp__word {
+    position: absolute;
+    left: 50%;
+    top: 63%;
+    translate: -50% 0;
+    padding: 0.3em 0.65em 0.36em;
+    white-space: nowrap;
+    font-family: var(--font-bubble);
+    font-size: 10.5cqi;
+    line-height: 1;
+    color: var(--white);
+    background: var(--navy);
+    border-radius: var(--r-pill);
+    box-shadow: 0 0 0 2.5px var(--white);
+    rotate: -5deg;
+  }
+  .about-stamp--2 .about-stamp__word {
+    rotate: 4deg;
+  }
+  .about-stamp--3 .about-stamp__word {
+    top: 61%;
+    rotate: -2deg;
+  }
+  .about-byus {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    padding-left: clamp(30px, 8vw, 70px);
+    font-size: var(--step-1);
+    color: var(--white);
+  }
+  .about-byus span {
+    padding-top: 26px;
+    rotate: -6deg;
+  }
+  .about-byus__arrow {
+    width: 50px;
+    color: var(--blue-soft);
+    transform: rotate(-100deg);
+  }
+
+  /* ---------- Team name badges ---------- */
+  .about-team {
+    margin-top: clamp(24px, 4vw, 48px);
+  }
+  .about-team__title {
+    color: var(--white);
+    margin-bottom: 28px;
+  }
+  .about-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(18px, 3vw, 36px) clamp(16px, 3vw, 36px);
+  }
+  .about-tags__item {
+    flex: 1 1 140px;
+    max-width: 240px;
+    display: flex;
+  }
+  .about-tag {
+    width: 100%;
+    background: var(--white);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    border-radius: 22px;
+    box-shadow: 8px 8px 0 var(--about-shadow);
+    overflow: hidden;
+    rotate: var(--tilt, 0deg);
+  }
+  @media (hover: hover) {
+    .about-tag:hover {
+      animation: about-wiggle 0.6s var(--ease-out);
+    }
+  }
+  @keyframes about-wiggle {
+    20% {
+      rotate: calc(var(--tilt) - 6deg);
+    }
+    45% {
+      rotate: calc(var(--tilt) + 5deg);
+    }
+    70% {
+      rotate: calc(var(--tilt) - 2.5deg);
+    }
+    100% {
+      rotate: var(--tilt);
+    }
+  }
+  .about-tag__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.35em;
+    padding: 10px 12px 8px;
+    background: var(--blue);
+    color: var(--white);
+    border-bottom: var(--line) solid var(--navy);
+  }
+  .about-tag__hello {
+    font-family: var(--font-bubble);
+    font-size: var(--step-1);
+    line-height: 1;
+  }
+  .about-tag__im {
+    font-weight: 600;
+    font-size: var(--step-0);
+  }
+  .about-tag__body {
+    display: grid;
+    justify-items: center;
+    padding: clamp(12px, 2vw, 16px) 12px clamp(14px, 2vw, 18px);
+    text-align: center;
+  }
+  .about-tag__avatar {
+    width: clamp(58px, 15vw, 76px);
+    height: clamp(58px, 15vw, 76px);
+    overflow: visible;
+    margin-bottom: 8px;
+  }
+  .about-tag__avatar text {
+    font-family: var(--font-bubble);
+    font-size: 50px;
+    fill: var(--white);
+    stroke: var(--navy);
+    stroke-width: 7px;
+    paint-order: stroke fill;
+    stroke-linejoin: round;
+  }
+  .about-tag__name {
+    font-family: var(--font-marker);
+    font-weight: 700;
+    font-size: clamp(1.05rem, 0.92rem + 0.6vw, 1.45rem);
+    line-height: 1.15;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .about-tag__role {
+    margin-top: 4px;
+    font-size: var(--step--1);
+    font-weight: 550;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- Closer look dialog ---------- */
+  .about-look {
+    padding: 0;
+    border: 0;
+    background: none;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+  }
+  .about-look::backdrop {
+    background: oklch(0.23 0.1 263.4 / 0.88);
+  }
+  .about-look__inner {
+    position: relative;
+    width: min(92vw, calc((100dvh - 48px) * 0.747));
+    padding: 10px;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: 8px;
+    box-shadow: 14px 14px 0 var(--blue);
+  }
+  .about-look__img {
+    width: 100%;
+    height: auto;
+  }
+  .about-look__close {
+    position: absolute;
+    top: -20px;
+    right: -20px;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--pop);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    box-shadow: var(--drop);
+  }
+  @media (max-width: 520px) {
+    .about-look__close {
+      top: -14px;
+      right: -6px;
+    }
+  }
+</style>

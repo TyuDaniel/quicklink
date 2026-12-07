@@ -1,0 +1,96 @@
+---
+/**
+ * Hand-drawn marker doodles from the poster. Stroke uses currentColor.
+ *
+ *   <Doodle name="sparks" />  three little shout lines
+ *   <Doodle name="arrow" />   loopy curved arrow (points down-right)
+ *   <Doodle name="arrow-right" /> short chunky arrow between steps
+ *   <Doodle name="swoosh" />  double underline swoosh
+ *   <Doodle name="link" />    the chain-link icon
+ *   <Doodle name="zap" />     jagged comic burst outline
+ *   <Doodle name="star" />    four-point sparkle
+ *   <Doodle name="squiggle" /> wavy line
+ *   <Doodle name="waves" />   NFC tap waves
+ *   <Doodle name="heart" />   small heart
+ *
+ * Size with CSS width. Add data-draw to make it ink itself in on scroll.
+ * Decorative by default (aria-hidden).
+ */
+interface Props {
+  name: 'sparks' | 'arrow' | 'arrow-right' | 'swoosh' | 'link' | 'zap' | 'star' | 'squiggle' | 'waves' | 'heart';
+  class?: string;
+  weight?: number;
+  [key: string]: unknown;
+}
+const { name, class: cls = '', weight = 5, ...rest } = Astro.props;
+
+const art: Record<string, { box: string; d: string[] }> = {
+  sparks: {
+    box: '0 0 80 70',
+    d: ['M14 58 L6 28', 'M38 50 L40 8', 'M60 58 L74 30'],
+  },
+  arrow: {
+    box: '0 0 120 110',
+    d: ['M8 22 C40 4 92 14 96 52 C98 70 92 84 86 96', 'M68 78 L86 98 L102 74'],
+  },
+  'arrow-right': {
+    box: '0 0 90 50',
+    d: ['M6 26 C24 20 46 22 76 25', 'M58 8 L80 25 L58 43'],
+  },
+  swoosh: {
+    box: '0 0 180 46',
+    d: ['M6 20 C50 8 110 6 172 10', 'M40 38 C80 28 120 26 150 28'],
+  },
+  link: {
+    box: '0 0 100 100',
+    d: [
+      'M44 56 L28 72 C20 80 8 80 2 72 C-4 64 -2 54 6 46 L24 28 C32 20 44 20 50 28',
+      'M56 44 L72 28 C80 20 92 20 98 28 C104 36 102 46 94 54 L76 72 C68 80 56 80 50 72',
+    ],
+  },
+  zap: {
+    box: '0 0 130 110',
+    d: ['M8 30 L44 40 L52 8 L72 38 L120 22 L92 54 L124 70 L80 74 L84 104 L58 78 L22 98 L36 64 L6 56 L34 46 Z'],
+  },
+  star: {
+    box: '0 0 60 60',
+    d: ['M30 4 C32 20 40 28 56 30 C40 32 32 40 30 56 C28 40 20 32 4 30 C20 28 28 20 30 4 Z'],
+  },
+  squiggle: {
+    box: '0 0 160 30',
+    d: ['M4 16 C16 2 28 2 40 16 C52 30 64 30 76 16 C88 2 100 2 112 16 C124 30 136 30 156 14'],
+  },
+  waves: {
+    box: '0 0 80 90',
+    d: ['M14 30 A20 20 0 0 1 14 60', 'M30 16 A38 38 0 0 1 30 74', 'M46 4 A56 56 0 0 1 46 86'],
+  },
+  heart: {
+    box: '0 0 60 56',
+    d: ['M30 50 C8 34 2 22 8 12 C14 3 26 5 30 16 C34 5 46 3 52 12 C58 22 52 34 30 50 Z'],
+  },
+};
+const a = art[name];
+---
+
+<svg
+  class:list={['doodle', `doodle--${name}`, cls]}
+  viewBox={a.box}
+  fill="none"
+  stroke="currentColor"
+  stroke-width={weight}
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  {...rest}
+>
+  {a.d.map((d) => <path d={d} />)}
+</svg>
+
+<style>
+  .doodle {
+    overflow: visible;
+    width: 64px;
+    height: auto;
+    flex: none;
+  }
+</style>

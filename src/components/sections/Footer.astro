@@ -1,0 +1,456 @@
+---
+/**
+ * Footer: giant wordmark with a keychain hanging off the "k" (swing it),
+ * the sign-off in marker, a slow marquee of the seven uses, links,
+ * small print and a hopping back-to-top button.
+ * Motion lives in scripts/sections/footer.ts.
+ */
+import Wordmark from '../Wordmark.astro';
+import Keychain from '../Keychain.astro';
+import { brand, nav, contact, about, uses } from '../../data/site';
+
+const ig = contact.instagram.trim();
+const igHandle = ig ? ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '') : '';
+const igHref = ig ? (/^https?:\/\//i.test(ig) ? ig : `https://instagram.com/${igHandle}`) : '';
+const school = about.school.trim();
+const year = new Date().getFullYear();
+const taglineBits = brand.tagline.split(/(?<=[.!?])\s+/);
+---
+
+<footer class="footer">
+  <div class="wrap footer-top">
+    <div class="footer-brand">
+      <div class="footer-wm">
+        <Wordmark halo class="footer-wm__mark" />
+        <button class="footer-kc" type="button" aria-label="Give the keychain a swing" data-footer-kc>
+          <Keychain face="nfc" class="footer-kc__svg" />
+        </button>
+      </div>
+      <p class="footer-sign marker">
+        {taglineBits.map((t) => <span>{t}</span>)}
+        <span class="footer-sign__go">{brand.signoff}</span>
+      </p>
+    </div>
+
+  </div>
+
+  <div class="footer-marquee" data-footer-marquee>
+    <div class="footer-marquee__track">
+      {
+        [0, 1].map((copy) => (
+          <ul class="footer-marquee__list" aria-label={copy === 0 ? 'What it can do' : undefined} aria-hidden={copy === 1 ? 'true' : undefined}>
+            {uses.map((u, i) => (
+              <li class="footer-marquee__item">
+                <span>{u.label}</span>
+                <svg class="footer-marquee__sep" viewBox="0 0 80 90" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round">
+                  {i % 2 === 0 ? (
+                    <>
+                      <path d="M14 30 A20 20 0 0 1 14 60" />
+                      <path d="M30 16 A38 38 0 0 1 30 74" />
+                      <path d="M46 4 A56 56 0 0 1 46 86" />
+                    </>
+                  ) : (
+                    <>
+                      <path d="M38 52 L26 64 C20 70 11 70 6 64 C1 58 2 50 8 44 L22 30 C28 24 37 24 42 30" />
+                      <path d="M42 38 L54 26 C60 20 69 20 74 26 C79 32 78 40 72 46 L58 60 C52 66 43 66 38 60" />
+                    </>
+                  )}
+                </svg>
+              </li>
+            ))}
+          </ul>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="wrap footer-links">
+    <nav class="footer-nav" aria-label="Footer">
+      <ul class="footer-nav__list">
+        {nav.map((item) => (
+          <li><a class="footer-link" href={item.href}>{item.label}</a></li>
+        ))}
+        <li><a class="footer-link footer-link--buy" href="/#buy">Buy</a></li>
+      </ul>
+    </nav>
+
+    <div class="footer-contact">
+      <p class="footer-contact__title">Say hello</p>
+      <a class="footer-link footer-mail" href={`mailto:${contact.email}`}>
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 9 C5 7.5 6 6.5 7.5 6.5 L24.5 6.5 C26 6.5 27 7.5 27 9 L27 23 C27 24.5 26 25.5 24.5 25.5 L7.5 25.5 C6 25.5 5 24.5 5 23 Z" />
+          <path d="M6.5 9 L16 17 L25.5 9" />
+        </svg>
+        <span>{contact.email}</span>
+      </a>
+      {
+        igHandle && (
+          <a class="footer-link footer-mail" href={igHref} rel="noopener" target="_blank">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5.5" />
+              <circle cx="12" cy="12" r="4.2" />
+              <circle cx="17.4" cy="6.6" r="0.6" fill="currentColor" />
+            </svg>
+            <span>@{igHandle}</span>
+            <span class="sr-only">on Instagram (opens in a new tab)</span>
+          </a>
+        )
+      }
+    </div>
+    <a class="footer-up" href="#top">
+      <span class="footer-up__btn" aria-hidden="true">
+        <svg class="footer-up__arrow" viewBox="0 0 40 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 42 C19 32 20 22 20 8" />
+          <path d="M8 20 L20 7 L32 19" />
+        </svg>
+      </span>
+      <span class="footer-up__label marker">Back to top</span>
+    </a>
+  </div>
+
+  <div class="wrap footer-small">
+    <p>*Device compatibility and setup may vary.</p>
+    <p>A Transition Year enterprise project{school && <>, {school}</>}</p>
+    <p>&copy; {year} {brand.name}</p>
+  </div>
+</footer>
+
+<script>
+  import '../../scripts/sections/footer';
+</script>
+
+<style>
+  .footer {
+    --fg: var(--white);
+    --fg-soft: oklch(0.88 0.05 258);
+    position: relative;
+    background: var(--navy-deep);
+    color: var(--fg);
+    padding-top: clamp(96px, 10vw, 130px);
+    padding-bottom: clamp(32px, 5vw, 48px);
+    overflow-x: clip;
+  }
+
+  /* ---------- Top: wordmark + sign-off ---------- */
+  .footer-brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: clamp(28px, 4vw, 44px) clamp(24px, 4vw, 56px);
+    min-width: 0;
+  }
+  .footer-wm {
+    position: relative;
+    width: fit-content;
+    font-size: clamp(4rem, 28vw, 14rem);
+    margin-right: 0.36em;
+    padding-bottom: 0.16em;
+    line-height: 1;
+  }
+  .footer-wm__mark {
+    display: flex;
+    font-size: 1em;
+  }
+  .footer-kc {
+    position: absolute;
+    top: 0.14em;
+    left: calc(100% - 0.42em);
+    width: 0.66em;
+    padding: 0;
+    border-radius: 0.1em;
+    cursor: grab;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .footer-kc:focus-visible {
+    outline-offset: 2px;
+  }
+  .footer-kc__svg {
+    width: 100%;
+  }
+  .footer-sign {
+    display: grid;
+    gap: 0.15em;
+    font-size: clamp(1.25rem, 0.95rem + 1.2vw, 2rem);
+    color: var(--fg);
+    rotate: -4deg;
+    margin-bottom: 0.5em;
+  }
+  .footer-sign__go {
+    color: var(--pop);
+    font-size: 1.3em;
+    justify-self: start;
+    margin-top: 0.1em;
+  }
+
+  .footer-up {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .footer-up:focus-visible {
+    outline: none;
+  }
+  .footer-up:focus-visible .footer-up__btn {
+    outline: 3px solid var(--pop);
+    outline-offset: 4px;
+  }
+  .footer-up__btn {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    box-shadow: 0 6px 0 var(--blue-soft);
+    transition:
+      translate 0.25s var(--ease-pop),
+      box-shadow 0.25s var(--ease-pop),
+      background-color 0.2s;
+  }
+  .footer-up__arrow {
+    width: 30px;
+    height: auto;
+    overflow: visible;
+  }
+  .footer-up:hover .footer-up__btn {
+    translate: 0 -4px;
+    box-shadow: 0 10px 0 var(--blue-soft);
+    background: var(--sky);
+  }
+  .footer-up:hover .footer-up__arrow,
+  .footer-up:focus-visible .footer-up__arrow {
+    animation: footer-hop 0.75s var(--ease-out) infinite;
+  }
+  .footer-up:active .footer-up__btn {
+    translate: 0 4px;
+    box-shadow: 0 2px 0 var(--blue-soft);
+  }
+  @keyframes footer-hop {
+    0%,
+    100% {
+      translate: 0 0;
+      scale: 1 1;
+    }
+    18% {
+      translate: 0 2px;
+      scale: 1.15 0.85;
+    }
+    45% {
+      translate: 0 -9px;
+      scale: 0.92 1.1;
+    }
+    70% {
+      translate: 0 0;
+      scale: 1.06 0.94;
+    }
+  }
+  .footer-up__label {
+    font-size: var(--step--1);
+    color: var(--fg-soft);
+  }
+  /* ---------- Marquee ---------- */
+  .footer-marquee {
+    margin-block: clamp(56px, 8vw, 96px);
+    margin-inline: -4vw;
+    background: var(--blue);
+    color: var(--white);
+    border-block: var(--line) solid var(--navy);
+    box-shadow: 0 8px 0 var(--navy);
+    rotate: -2deg;
+    overflow: hidden;
+  }
+  .footer-marquee__track {
+    display: flex;
+    width: max-content;
+    animation: footer-marquee 48s linear infinite;
+  }
+  .footer-marquee:hover .footer-marquee__track,
+  .footer.is-off .footer-marquee__track {
+    animation-play-state: paused;
+  }
+  .footer-marquee__list {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+  .footer-marquee__item {
+    display: flex;
+    align-items: center;
+    gap: clamp(20px, 3vw, 36px);
+    padding: 16px clamp(20px, 3vw, 36px) 18px 0;
+    font-family: var(--font-bubble);
+    font-size: var(--step-2);
+    line-height: 1.1;
+    white-space: nowrap;
+    -webkit-text-stroke: 0.07em var(--navy);
+    paint-order: stroke fill;
+    text-shadow: 0 0.07em 0 var(--navy);
+  }
+  .footer-marquee__sep {
+    width: 0.8em;
+    height: auto;
+    flex: none;
+    color: var(--sky);
+  }
+  .footer-marquee__item:nth-child(even) .footer-marquee__sep {
+    width: 1em;
+  }
+  @keyframes footer-marquee {
+    to {
+      translate: -50% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .footer-marquee__track {
+      animation: none;
+      width: auto;
+      justify-content: center;
+    }
+    .footer-marquee__list {
+      flex: 1 1 auto;
+      min-width: 0;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: 0;
+      padding: 8px 6vw;
+    }
+    .footer-marquee__list[aria-hidden] {
+      display: none;
+    }
+    .footer-marquee__item {
+      padding-block: 6px;
+      font-size: var(--step-1);
+    }
+    .footer-marquee__item:last-child .footer-marquee__sep {
+      display: none;
+    }
+  }
+
+  /* ---------- Links ---------- */
+  .footer-links {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  @media (min-width: 760px) {
+    .footer-links {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+    }
+    .footer-nav {
+      grid-column: 1 / -1;
+    }
+    .footer-nav .footer-nav__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1080px) {
+    .footer-links {
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) auto;
+    }
+    .footer-nav {
+      grid-column: auto;
+    }
+    .footer-nav .footer-nav__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 759px) {
+    .footer-up {
+      grid-auto-flow: column;
+      justify-self: start;
+      align-items: center;
+      gap: 14px;
+    }
+    .footer-up__label {
+      font-size: var(--step-0);
+    }
+  }
+  .footer-nav__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px clamp(16px, 3vw, 24px);
+  }
+  .footer-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-family: var(--font-bubble);
+    font-size: clamp(1.05rem, 0.8rem + 1.1vw, 1.6rem);
+    line-height: 1.1;
+    color: var(--white);
+    text-decoration: underline;
+    text-decoration-color: oklch(0.703 0.146 265.9 / 0.55);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+    transition:
+      color 0.2s,
+      text-decoration-color 0.2s,
+      translate 0.25s var(--ease-pop);
+  }
+  .footer-link:hover,
+  .footer-link:focus-visible {
+    color: var(--pop);
+    text-decoration-color: var(--pop);
+    translate: 3px 0;
+  }
+  .footer-link--buy {
+    color: var(--pop);
+    text-decoration-color: oklch(0.879 0.162 90.9 / 0.5);
+  }
+  .footer-contact {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+  }
+  .footer-contact__title {
+    font-family: var(--font-marker);
+    font-weight: 700;
+    font-size: var(--step-0);
+    color: var(--fg-soft);
+    rotate: -2deg;
+    margin-bottom: 4px;
+  }
+  .footer-mail {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: var(--step-0);
+    max-width: 100%;
+  }
+  .footer-mail span {
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  .footer-mail svg {
+    flex: none;
+  }
+
+  /* ---------- Small print ---------- */
+  .footer-small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 28px;
+    margin-top: clamp(40px, 6vw, 64px);
+    padding-top: 22px;
+    border-top: 2px dashed oklch(0.703 0.146 265.9 / 0.4);
+    font-size: var(--step--1);
+    color: var(--fg-soft);
+  }
+  .footer-small p:last-child {
+    margin-left: auto;
+  }
+  @media (max-width: 699px) {
+    .footer-small {
+      flex-direction: column;
+    }
+    .footer-small p:last-child {
+      margin-left: 0;
+    }
+  }
+</style>

@@ -1,0 +1,1401 @@
+---
+/**
+ * WHAT YOU CAN DO: the interactive tap demo.
+ *
+ * The visitor picks a use (native radios, so arrow keys work across both
+ * groups) and watches the keychain swing over and tap a drawn phone. The
+ * phone answers with a notification that grows into a little result screen.
+ * Logic lives in src/scripts/sections/uses.ts.
+ *
+ * No JS: the first use is checked and its result screen and details show.
+ * Reduced motion: picking a use swaps the screen with a fade, no travel.
+ */
+import Keychain from '../Keychain.astro';
+import Doodle from '../Doodle.astro';
+import { uses, pitch, brand } from '../../data/site';
+
+/* Small poster-style icons, 32x32, navy rounded strokes. */
+const icons: Record<string, string[]> = {
+  emergency: [
+    'M16 27.5 C8 22 3.2 17.4 3.2 11.4 C3.2 7.4 6.2 4.6 9.8 4.6 C12.6 4.6 14.6 6.4 16 8.8 C17.4 6.4 19.4 4.6 22.2 4.6 C25.9 4.6 28.8 7.5 28.8 11.3 C28.8 17.4 24 22 16 27.5 Z',
+    'M7 15.6 H11.6 L13.6 11.4 L16.6 19.6 L18.6 14.4 H24.8',
+  ],
+  lost: [
+    'M6 11 H26 C28 11 29.4 12.4 29.4 14.4 V24.4 C29.4 26.4 28 27.6 26 27.6 H6 C4 27.6 2.6 26.4 2.6 24.4 V14.4 C2.6 12.4 4 11 6 11 Z',
+    'M11.6 10.8 V7.6 C11.6 6.4 12.4 5.4 13.8 5.4 H18.2 C19.6 5.4 20.4 6.4 20.4 7.6 V10.8',
+    'M2.8 18.6 H29.2',
+    'M14 18.6 V21.4 H18 V18.6',
+  ],
+  music: [
+    'M11.6 23.4 V7.6 L26.4 4.4 V20.6',
+    'M11.6 12.4 L26.4 9.2',
+    'M4.4 23.6 C4.4 21.6 6 20.2 8 20.2 C10 20.2 11.6 21.6 11.6 23.4 C11.6 25.4 10 26.8 8 26.8 C6 26.8 4.4 25.4 4.4 23.6 Z',
+    'M19.2 20.8 C19.2 18.8 20.8 17.4 22.8 17.4 C24.8 17.4 26.4 18.8 26.4 20.6 C26.4 22.6 24.8 24 22.8 24 C20.8 24 19.2 22.6 19.2 20.8 Z',
+  ],
+  linktree: [
+    'M13.4 18.8 L18.8 13.2',
+    'M11.4 15.2 L7.4 19.2 C5.2 21.4 5.2 24.6 7.4 26.6 C9.6 28.8 12.6 28.6 14.8 26.4 L18.6 22.6',
+    'M20.8 16.8 L24.8 12.8 C27 10.6 27 7.4 24.8 5.4 C22.6 3.2 19.6 3.4 17.4 5.6 L13.6 9.4',
+  ],
+  socials: [
+    'M11.8 16 C11.8 13.5 13.6 11.6 16 11.6 C18.4 11.6 20.2 13.5 20.2 16 C20.2 18.5 18.4 20.4 16 20.4 C13.6 20.4 11.8 18.5 11.8 16 Z',
+    'M20.2 12 V17.6 C20.2 19.6 21.6 20.8 23.4 20.8 C25.6 20.8 27.4 18.8 27.4 15.4 C27.4 8.8 22.4 4.4 16 4.4 C9.4 4.4 4.4 9.6 4.4 16.2 C4.4 22.8 9.4 27.6 16 27.6 C18.6 27.6 20.8 26.9 22.6 25.6',
+  ],
+  reviews: [
+    'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26.2 L10.2 18 L4.2 12.4 L12.4 11.4 Z',
+  ],
+  card: [
+    'M5.4 6.6 H26.6 C28.4 6.6 29.4 7.8 29.4 9.4 V22.8 C29.4 24.4 28.4 25.6 26.6 25.6 H5.4 C3.6 25.6 2.6 24.4 2.6 22.8 V9.4 C2.6 7.8 3.6 6.6 5.4 6.6 Z',
+    'M8.6 14 C8.6 12.4 9.8 11.2 11.2 11.2 C12.6 11.2 13.8 12.4 13.8 14 C13.8 15.6 12.6 16.8 11.2 16.8 C9.8 16.8 8.6 15.6 8.6 14 Z',
+    'M6.8 21.6 C7.6 19.4 9.2 18.6 11.2 18.6 C13.2 18.6 14.8 19.4 15.6 21.6',
+    'M19 12.6 H25.4',
+    'M19 16.6 H25.4',
+    'M19 20.6 H23.4',
+  ],
+};
+
+const groups = [
+  { id: 'personal', title: 'Personal:', pitch: pitch.personal },
+  { id: 'business', title: 'Business:', pitch: pitch.business },
+] as const;
+
+const parts = (line: string) => line.split(' · ');
+const first = uses[0];
+const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26.2 L10.2 18 L4.2 12.4 L12.4 11.4 Z';
+---
+
+<section id="uses" class="section world-navy uses" aria-labelledby="uses-title" data-uses>
+  <div class="uses__deco" aria-hidden="true">
+    <span class="uses__dots uses__dots--a"></span>
+    <span class="uses__dots uses__dots--b"></span>
+    <Doodle name="star" class="uses__doodle uses__doodle--star" weight={4} />
+    <Doodle name="squiggle" class="uses__doodle uses__doodle--squiggle" weight={4} />
+  </div>
+
+  <div class="wrap uses__grid">
+    <header class="uses__head">
+      <h2 id="uses-title" class="title extrude" data-letters>What you can do</h2>
+      <p class="uses__lede">
+        Choose what your keychain does, then watch what happens when a phone taps it.
+      </p>
+      <p class="uses__scribble marker" aria-hidden="true">
+        Pick one!
+        <Doodle name="arrow" class="uses__arrow" weight={5} data-draw />
+      </p>
+    </header>
+
+    <div class="uses__main">
+    <!-- ============ Stage: phone + keychain ============ -->
+    <div class="uses__stagewrap">
+      <div class="uses-stage" data-stage>
+        <span class="uses-stage__dots" aria-hidden="true"></span>
+        <Doodle name="sparks" class="uses-stage__sparks" weight={5} />
+
+        <div class="uses-phone" aria-hidden="true" data-phone>
+          <div class="uses-phone__body" data-phone-body>
+            <span class="uses-phone__btn uses-phone__btn--a"></span>
+            <span class="uses-phone__btn uses-phone__btn--b"></span>
+            <span class="uses-phone__target" data-contact></span>
+            <div class="uses-phone__screen">
+              <div class="uses-phone__status">
+                <span class="uses-phone__dots"><i></i><i></i><i></i></span>
+                <span class="uses-phone__notch"></span>
+                <span class="uses-phone__batt"></span>
+              </div>
+
+              <!-- idle: shown by JS before the first tap -->
+              <div class="uses-idle" data-idle hidden>
+                <svg class="uses-idle__waves" viewBox="0 0 80 90" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round">
+                  <path d="M14 30 A20 20 0 0 1 14 60"></path>
+                  <path d="M30 16 A38 38 0 0 1 30 74"></path>
+                  <path d="M46 4 A56 56 0 0 1 46 86"></path>
+                </svg>
+                <p class="uses-idle__txt">Ready to tap</p>
+              </div>
+
+              <!-- notification banner: JS only -->
+              <div class="uses-banner" data-banner hidden>
+                <span class="uses-banner__icon" data-banner-icon></span>
+                <span class="uses-banner__txt">
+                  <b data-banner-app></b>
+                  <span data-banner-title></span>
+                </span>
+              </div>
+
+              {
+                uses.map((u) => {
+                  const p = parts(u.demo.line);
+                  return (
+                    <div class:list={['uses-scr', `uses-scr--${u.id}`]} data-screen={u.id} hidden={u.id !== first.id}>
+                      <p class="uses-scr__app" data-bit>
+                        <span class="uses-scr__appicon">
+                          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                            {icons[u.id].map((d) => <path d={d} />)}
+                          </svg>
+                        </span>
+                        {u.demo.app}
+                      </p>
+
+                      {u.id === 'emergency' && (
+                        <>
+                          <div class="uses-ice" data-bit>
+                            <span class="uses-ice__heart">
+                              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+                                {icons.emergency.map((d) => <path d={d} />)}
+                              </svg>
+                            </span>
+                            <p class="uses-scr__title">{u.demo.title}</p>
+                            <svg class="uses-ice__pulse" viewBox="0 0 140 30" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M2 17 H34 L42 6 L52 27 L60 13 L66 17 H92 L98 9 L104 23 L109 17 H138" />
+                            </svg>
+                          </div>
+                          {p.slice(1).map((row) => {
+                            const [k, v] = row.split(':');
+                            return (
+                              <p class="uses-row" data-bit>
+                                <b>{k}</b>
+                                {v && <span>{v.trim()}</span>}
+                              </p>
+                            );
+                          })}
+                          <span class="uses-pill uses-pill--pop uses-pill--end" data-bit>
+                            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M8.6 4.6 L12.6 4.4 L14.6 10.4 L11.6 12.8 C13 16.2 15.8 19 19.2 20.4 L21.6 17.4 L27.6 19.4 L27.4 23.4 C27.2 25.8 25.2 27.6 22.8 27.4 C13.2 26.4 5.6 18.8 4.6 9.2 C4.4 6.8 6.2 4.8 8.6 4.6 Z" />
+                            </svg>
+                            {p[0]}
+                          </span>
+                        </>
+                      )}
+
+                      {u.id === 'lost' && (
+                        <>
+                          <svg class="uses-tag" data-bit viewBox="0 0 160 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M8 22 C30 6 46 30 60 40" stroke="var(--navy)" stroke-width="4" />
+                            <path d="M54 30 L132 16 C140 15 146 20 147 28 L154 80 C155 88 150 94 142 95 L68 102 C62 103 58 100 56 95 L40 62 C38 58 38 54 41 51 Z" fill="var(--navy)" transform="translate(4 6)" />
+                            <path d="M54 30 L132 16 C140 15 146 20 147 28 L154 80 C155 88 150 94 142 95 L68 102 C62 103 58 100 56 95 L40 62 C38 58 38 54 41 51 Z" fill="var(--white)" stroke="var(--navy)" stroke-width="4" />
+                            <circle cx="58" cy="44" r="7" fill="var(--sky)" stroke="var(--navy)" stroke-width="4" />
+                            <path d="M84 50 A12 12 0 0 1 84 70 M96 42 A24 24 0 0 1 96 78 M108 34 A36 36 0 0 1 108 86" stroke="var(--blue)" stroke-width="6" />
+                          </svg>
+                          <p class="uses-scr__title" data-bit>{u.demo.title}</p>
+                          <span class="uses-pill uses-pill--navy uses-pill--end" data-bit>
+                            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M6 6.4 H26 C27.6 6.4 28.6 7.6 28.6 9 V19.6 C28.6 21 27.6 22.2 26 22.2 H14 L8 27 V22.2 H6 C4.4 22.2 3.4 21 3.4 19.6 V9 C3.4 7.6 4.4 6.4 6 6.4 Z" />
+                            </svg>
+                            {u.demo.line}
+                          </span>
+                        </>
+                      )}
+
+                      {u.id === 'music' && (
+                        <>
+                          <div class="uses-album" data-bit>
+                            <span class="uses-album__dots" />
+                            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                              {icons.music.map((d) => <path d={d} />)}
+                            </svg>
+                          </div>
+                          <div data-bit>
+                            <p class="uses-scr__title">{u.demo.title}</p>
+                            <p class="uses-scr__sub">{u.demo.line}</p>
+                          </div>
+                          <div class="uses-bars" data-bit>
+                            <i /><i /><i /><i /><i /><i /><i />
+                          </div>
+                          <div class="uses-progress" data-bit><span /></div>
+                          <div class="uses-controls" data-bit>
+                            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M24 8 L12 16 L24 24 Z M8 8 V24" />
+                            </svg>
+                            <span class="uses-controls__play">
+                              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+                                <path d="M12 9 V23 M20 9 V23" />
+                              </svg>
+                            </span>
+                            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M8 8 L20 16 L8 24 Z M24 8 V24" />
+                            </svg>
+                          </div>
+                        </>
+                      )}
+
+                      {u.id === 'linktree' && (
+                        <>
+                          <div class="uses-blobhead" data-bit>
+                            <span class="uses-blob" />
+                            <p class="uses-scr__title">{u.demo.title}</p>
+                          </div>
+                          {p.map((l) => (
+                            <span class="uses-link" data-bit>
+                              {l}
+                              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10 22 L22 10 M12 10 H22 V20" />
+                              </svg>
+                            </span>
+                          ))}
+                        </>
+                      )}
+
+                      {u.id === 'socials' && (
+                        <>
+                          <div class="uses-profile" data-bit>
+                            <span class="uses-profile__avatar">
+                              <span class="uses-blob uses-blob--s" />
+                            </span>
+                            <span>
+                              <b class="uses-profile__handle">{u.demo.title}</b>
+                              <span class="uses-profile__stat">{p[1]}</span>
+                            </span>
+                          </div>
+                          <span class="uses-pill uses-pill--blue" data-bit>{p[0]}</span>
+                          <div class="uses-grid" data-bit>
+                            <i /><i /><i /><i /><i /><i /><i /><i /><i />
+                          </div>
+                        </>
+                      )}
+
+                      {u.id === 'reviews' && (
+                        <>
+                          <p class="uses-scr__title" data-bit>{u.demo.title}</p>
+                          <div class="uses-stars" data-bit>
+                            {[0, 1, 2, 3, 4].map(() => (
+                              <svg viewBox="0 0 32 32" stroke-linejoin="round">
+                                <path d={star} fill="var(--white)" stroke="var(--navy)" stroke-width="2.6" />
+                                <path class="uses-stars__fill" d={star} fill="var(--pop)" stroke="var(--navy)" stroke-width="2.6" data-star />
+                              </svg>
+                            ))}
+                          </div>
+                          <p class="uses-scr__sub" data-bit>{u.demo.line}</p>
+                          <div class="uses-comment" data-bit>
+                            <i /><i /><i />
+                          </div>
+                          <span class="uses-pill uses-pill--blue uses-pill--end" data-bit>
+                            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M6 8 H26 C27.4 8 28.4 9 28.4 10.4 V25 C28.4 26.4 27.4 27.4 26 27.4 H6 C4.6 27.4 3.6 26.4 3.6 25 V10.4 C3.6 9 4.6 8 6 8 Z M3.6 14 H28.4 M10.6 4.4 V10 M21.4 4.4 V10" />
+                            </svg>
+                            Book a visit
+                          </span>
+                        </>
+                      )}
+
+                      {u.id === 'card' && (
+                        <>
+                          <div class="uses-contact" data-bit>
+                            <span class="uses-contact__avatar">
+                              <svg viewBox="0 0 40 40" fill="var(--navy)">
+                                <circle cx="20" cy="15" r="7" />
+                                <path d="M7 36 C8 27 13 24 20 24 C27 24 32 27 33 36 Z" />
+                              </svg>
+                            </span>
+                            <p class="uses-scr__title">{u.demo.title}</p>
+                          </div>
+                          {p.map((row, i) => (
+                            <p class="uses-row uses-row--field" data-bit>
+                              <b>{row}</b>
+                              <span class="uses-row__bar" style={`--bar:${[78, 62, 88][i] ?? 70}%`} />
+                            </p>
+                          ))}
+                          <span class="uses-pill uses-pill--blue uses-pill--end" data-bit>Save</span>
+                        </>
+                      )}
+                    </div>
+                  );
+                })
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="uses-kc" aria-hidden="true" data-kc>
+          <Keychain face="nfc" />
+        </div>
+
+        <p class="uses-stage__hint marker" aria-hidden="true" data-hint hidden>
+          or drag me!
+        </p>
+
+        <button class="btn btn--white uses-stage__replay" type="button" data-replay hidden>
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M25.6 16 C25.6 21.6 21.2 26 15.8 26 C10.4 26 6 21.6 6 16 C6 10.4 10.4 6 15.8 6 C18.8 6 21.4 7.2 23.2 9.4" />
+            <path d="M24.4 3.6 L23.6 9.8 L17.4 9" />
+          </svg>
+          Tap again
+        </button>
+      </div>
+    </div>
+
+    <!-- ============ Picker ============ -->
+    <div class="uses__picker">
+      {
+        groups.map((g) => (
+          <fieldset class="uses-group">
+            <legend class="uses-group__legend">
+              <h3 class="uses-group__title marker">{g.title}</h3>
+            </legend>
+            <svg class="uses-group__swoosh" viewBox="0 0 180 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 14 C50 6 110 4 176 8" />
+            </svg>
+            <p class="uses-group__pitch">{g.pitch}</p>
+            <div class="uses-opts">
+              {uses
+                .filter((u) => u.group === g.id)
+                .map((u) => (
+                  <span class="uses-opt">
+                    <input
+                      class="uses-opt__input"
+                      type="radio"
+                      name="uses-pick"
+                      id={`uses-${u.id}`}
+                      value={u.id}
+                      checked={u.id === first.id}
+                      data-label={u.label}
+                      data-short={u.short}
+                      data-need={u.need}
+                      data-app={u.demo.app}
+                      data-title={u.demo.title}
+                      data-line={u.demo.line}
+                    />
+                    <label class="uses-opt__label" for={`uses-${u.id}`}>
+                      <span class="uses-opt__icon" data-icon={u.id} aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                          {icons[u.id].map((d) => <path d={d} />)}
+                        </svg>
+                      </span>
+                      <span class="uses-opt__text">{u.label}</span>
+                    </label>
+                  </span>
+                ))}
+            </div>
+          </fieldset>
+        ))
+      }
+    </div>
+    </div>
+
+    <!-- ============ What this use needs ============ -->
+    <div class="uses-info" aria-live="polite" aria-atomic="true" data-info>
+      <p class="uses-info__label" data-info-label>{first.label}</p>
+      <p class="uses-info__short" data-info-short>{first.short}</p>
+      <p class="uses-info__need">
+        <span class="uses-info__give marker">You give us:</span>
+        <span data-info-need>{first.need}</span>
+      </p>
+      <p class="sr-only" data-info-sr>The phone shows {first.demo.app}: {first.demo.title}. {first.demo.line}.</p>
+    </div>
+
+    <div class="uses__cta">
+      <p class="uses__tagline marker">{brand.tagline}</p>
+      <a class="btn btn--pop btn--l" href="/#buy">Pick yours</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initUses } from '../../scripts/sections/uses';
+  import { ready } from '../../scripts/motion';
+  ready(() => {
+    document.querySelectorAll<HTMLElement>('[data-uses]').forEach((el) => initUses(el));
+  });
+</script>
+
+<style>
+  /* ---------------------------------------------------------------- frame */
+  .uses {
+    overflow: clip;
+    padding-bottom: max(var(--section-y), 128px);
+  }
+  .uses [hidden] {
+    display: none !important;
+  }
+  .uses__deco {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    color: var(--blue-soft);
+  }
+  .uses__dots {
+    position: absolute;
+    width: min(520px, 70vw);
+    aspect-ratio: 1;
+    color: var(--blue-soft);
+    background-image: radial-gradient(currentColor 1.6px, transparent 1.9px);
+    background-size: 12px 12px;
+    opacity: 0.32;
+    mask-image: radial-gradient(circle at center, black 10%, transparent 68%);
+  }
+  .uses__dots--a {
+    top: -120px;
+    right: -140px;
+  }
+  .uses__dots--b {
+    bottom: 40px;
+    left: -220px;
+  }
+  .uses__doodle {
+    position: absolute;
+    opacity: 0.55;
+  }
+  .uses__doodle--star {
+    width: 40px;
+    top: 56px;
+    right: 7%;
+  }
+  .uses__doodle--squiggle {
+    display: none;
+    width: 130px;
+    bottom: 140px;
+    right: 6%;
+  }
+
+  .uses__grid {
+    display: grid;
+    gap: clamp(28px, 4vw, 44px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'main' 'info' 'cta';
+  }
+  .uses__head {
+    grid-area: head;
+    position: relative;
+  }
+  .uses__main {
+    grid-area: main;
+    display: grid;
+    gap: clamp(28px, 4vw, 44px);
+    min-width: 0;
+  }
+
+  .uses__picker {
+    display: grid;
+    gap: clamp(22px, 3vw, 32px);
+  }
+  .uses-info {
+    grid-area: info;
+  }
+  .uses__cta {
+    grid-area: cta;
+  }
+
+  /* ---------------------------------------------------------------- head */
+  .uses__lede {
+    margin-top: 0.9em;
+    max-width: 30ch;
+    font-size: var(--step-1);
+    line-height: 1.35;
+    font-weight: 500;
+    color: var(--fg-soft);
+    text-wrap: pretty;
+  }
+  .uses__scribble {
+    display: none;
+    position: absolute;
+    color: var(--blue-soft);
+    font-size: var(--step-1);
+    rotate: -6deg;
+  }
+  .uses__arrow {
+    width: 70px;
+    position: absolute;
+    left: 100%;
+    top: 0.2em;
+    margin-left: 6px;
+  }
+
+  /* ---------------------------------------------------------------- stage */
+  .uses__stagewrap {
+    position: sticky;
+    top: 82px;
+    z-index: 3;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 10px var(--gutter) 14px;
+    background: var(--navy);
+  }
+  .uses-stage {
+    --pw: clamp(140px, 40vw, 210px);
+    position: relative;
+    height: calc(var(--pw) * 1.9 + 52px);
+    background: var(--sky);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-l);
+    box-shadow: 0 7px 0 var(--blue-soft);
+    isolation: isolate;
+  }
+  .uses-stage__dots {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: -1;
+    color: var(--blue-soft);
+    background-image: radial-gradient(currentColor 1.5px, transparent 1.8px);
+    background-size: 11px 11px;
+    opacity: 0.5;
+    mask-image: radial-gradient(ellipse at 66% 40%, transparent 20%, black 90%);
+  }
+  .uses-stage__sparks {
+    position: absolute;
+    width: calc(var(--pw) * 0.24);
+    color: var(--navy);
+    top: 4%;
+    right: calc(10% + var(--pw) * 0.96);
+    rotate: -18deg;
+    display: none;
+  }
+
+  /* ---------------------------------------------------------------- phone */
+  .uses-phone {
+    position: absolute;
+    top: 26px;
+    right: clamp(12px, 6%, 72px);
+    width: var(--pw);
+    height: calc(var(--pw) * 1.9);
+    rotate: 5deg;
+    container-type: inline-size;
+  }
+  .uses-phone__body {
+    position: absolute;
+    inset: 0;
+    padding: 5.5cqi;
+    background: var(--white);
+    border: 4px solid var(--navy);
+    border-radius: 17cqi;
+    box-shadow: 9px 9px 0 var(--navy);
+  }
+  .uses-phone__btn {
+    position: absolute;
+    right: -8px;
+    width: 6px;
+    background: var(--navy);
+    border-radius: 0 6px 6px 0;
+  }
+  .uses-phone__btn--a {
+    top: 22%;
+    height: 11%;
+  }
+  .uses-phone__btn--b {
+    top: 36%;
+    height: 7%;
+  }
+  .uses-phone__target {
+    position: absolute;
+    left: 50%;
+    top: 7%;
+    width: 30cqi;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    border: 3px dashed var(--blue);
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .uses-stage.is-dragging .uses-phone__target {
+    opacity: 1;
+  }
+  .uses-phone__screen {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border: 3px solid var(--navy);
+    border-radius: 12cqi;
+    background: var(--cloud);
+    font-size: 6.4cqi;
+    line-height: 1.25;
+    color: var(--navy);
+  }
+  .uses-phone__status {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2.2em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1em;
+    z-index: 3;
+  }
+  .uses-phone__notch {
+    width: 4.2em;
+    height: 1.15em;
+    border-radius: 99px;
+    background: var(--navy);
+  }
+  .uses-phone__dots {
+    display: flex;
+    gap: 0.22em;
+  }
+  .uses-phone__dots i {
+    width: 0.38em;
+    height: 0.38em;
+    border-radius: 50%;
+    background: var(--navy);
+  }
+  .uses-phone__batt {
+    width: 1.5em;
+    height: 0.75em;
+    border: 2px solid var(--navy);
+    border-radius: 0.25em;
+    background: linear-gradient(90deg, var(--navy) 65%, transparent 65%);
+  }
+
+  /* idle screen */
+  .uses-idle {
+    position: absolute;
+    inset: 2.2em 0 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.6em;
+    color: var(--blue);
+    text-align: center;
+  }
+  .uses-idle__waves {
+    width: 4em;
+    rotate: -90deg;
+    overflow: visible;
+  }
+  .uses-idle__txt {
+    font-family: var(--font-bubble);
+    font-size: 1.15em;
+    color: var(--navy);
+  }
+
+  /* notification banner */
+  .uses-banner {
+    position: absolute;
+    left: 0.55em;
+    right: 0.55em;
+    top: 2.5em;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    padding: 0.55em 0.65em;
+    background: var(--white);
+    border: 2.5px solid var(--navy);
+    border-radius: 1em;
+    box-shadow: 0 4px 0 var(--navy);
+    transform-origin: 50% 0;
+  }
+  .uses-banner__icon,
+  .uses-scr__appicon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.1em;
+    height: 2.1em;
+    border-radius: 0.6em;
+    background: var(--blue);
+    color: var(--white);
+    border: 2px solid var(--navy);
+  }
+  .uses-banner__icon :global(svg),
+  .uses-scr__appicon svg {
+    width: 70%;
+  }
+  .uses-banner__txt {
+    display: grid;
+    min-width: 0;
+    line-height: 1.2;
+  }
+  .uses-banner__txt b {
+    font-size: 0.75em;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .uses-banner__txt span {
+    font-weight: 650;
+    font-size: 0.9em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------------------------------------------------------------- result screens */
+  .uses-scr {
+    position: absolute;
+    inset: 2.4em 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+    padding: 0.35em 0.8em 0.95em;
+    transform-origin: 50% 0;
+  }
+  .uses-scr[hidden] {
+    display: none;
+  }
+  .uses-scr__app {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-weight: 650;
+    font-size: 0.85em;
+    color: var(--ink-soft);
+  }
+  .uses-scr__app .uses-scr__appicon {
+    width: 1.8em;
+    height: 1.8em;
+    border-radius: 0.5em;
+  }
+  .uses-scr__title {
+    font-family: var(--font-bubble);
+    font-size: 1.3em;
+    line-height: 1.05;
+    color: var(--navy);
+    text-wrap: balance;
+  }
+  .uses-scr__sub {
+    font-size: 0.85em;
+    font-weight: 550;
+    color: var(--ink-soft);
+    margin-top: 0.2em;
+  }
+  .uses-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45em;
+    min-height: 2.5em;
+    padding: 0.4em 0.9em;
+    border: 2.5px solid var(--navy);
+    border-radius: 99px;
+    font-family: var(--font-bubble);
+    font-size: 0.95em;
+    line-height: 1.1;
+    text-align: center;
+    box-shadow: 0 3px 0 var(--navy);
+  }
+  .uses-pill svg {
+    width: 1.25em;
+    flex: none;
+  }
+  .uses-pill--end {
+    margin-top: auto;
+  }
+  .uses-pill--pop {
+    background: var(--pop);
+    color: var(--navy);
+  }
+  .uses-pill--navy {
+    background: var(--navy);
+    color: var(--white);
+    box-shadow: 0 3px 0 var(--blue-soft);
+  }
+  .uses-pill--blue {
+    background: var(--blue);
+    color: var(--white);
+  }
+  .uses-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1em 0.4em;
+    padding: 0.55em 0.7em;
+    background: var(--white);
+    border: 2px solid var(--navy);
+    border-radius: 0.75em;
+    font-size: 0.9em;
+    line-height: 1.2;
+  }
+  .uses-row b {
+    font-weight: 700;
+  }
+
+  /* emergency */
+  .uses-ice {
+    display: grid;
+    gap: 0.5em;
+    padding: 0.8em;
+    background: var(--blue);
+    border: 2.5px solid var(--navy);
+    border-radius: 1em;
+    box-shadow: 0 4px 0 var(--navy);
+  }
+  .uses-ice .uses-scr__title {
+    color: var(--white);
+  }
+  .uses-ice__heart {
+    display: grid;
+    place-items: center;
+    width: 2.6em;
+    height: 2.6em;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--blue);
+    border: 2.5px solid var(--navy);
+  }
+  .uses-ice__heart svg {
+    width: 70%;
+  }
+  .uses-ice__pulse {
+    width: 100%;
+    color: var(--pop);
+    overflow: visible;
+  }
+
+  /* lost */
+  .uses-tag {
+    width: 92%;
+    margin: 0.4em auto 0.2em;
+    overflow: visible;
+    rotate: -6deg;
+  }
+
+  /* music */
+  .uses-album {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1.25;
+    background: var(--blue);
+    border: 2.5px solid var(--navy);
+    border-radius: 1em;
+    color: var(--white);
+    overflow: hidden;
+    box-shadow: 0 4px 0 var(--navy);
+  }
+  .uses-album__dots {
+    position: absolute;
+    inset: 0;
+    color: var(--blue-soft);
+    background-image: radial-gradient(currentColor 1.4px, transparent 1.7px);
+    background-size: 9px 9px;
+  }
+  .uses-album svg {
+    position: relative;
+    width: 42%;
+  }
+  .uses-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.28em;
+    height: 2.2em;
+  }
+  .uses-bars i {
+    width: 0.62em;
+    height: 100%;
+    background: var(--blue);
+    border: 2px solid var(--navy);
+    border-radius: 0.3em;
+    transform-origin: 50% 100%;
+    scale: 1 var(--s, 0.6);
+  }
+  .uses-bars i:nth-child(1) { --s: 0.45; animation-delay: -0.2s; }
+  .uses-bars i:nth-child(2) { --s: 0.8; animation-delay: -0.5s; }
+  .uses-bars i:nth-child(3) { --s: 0.6; animation-delay: -0.1s; }
+  .uses-bars i:nth-child(4) { --s: 1; animation-delay: -0.7s; }
+  .uses-bars i:nth-child(5) { --s: 0.55; animation-delay: -0.35s; }
+  .uses-bars i:nth-child(6) { --s: 0.85; animation-delay: -0.6s; }
+  .uses-bars i:nth-child(7) { --s: 0.4; animation-delay: -0.25s; }
+  .uses.is-live .uses-bars i {
+    animation: uses-eq 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes uses-eq {
+    0% { scale: 1 0.3; }
+    50% { scale: 1 1; }
+    100% { scale: 1 0.55; }
+  }
+  .uses-progress {
+    height: 0.5em;
+    border-radius: 99px;
+    background: var(--sky);
+    border: 2px solid var(--navy);
+    overflow: hidden;
+  }
+  .uses-progress span {
+    display: block;
+    width: 38%;
+    height: 100%;
+    background: var(--navy);
+  }
+  .uses-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.1em;
+    margin-top: auto;
+  }
+  .uses-controls > svg {
+    width: 1.6em;
+  }
+  .uses-controls__play {
+    display: grid;
+    place-items: center;
+    width: 2.8em;
+    height: 2.8em;
+    border-radius: 50%;
+    background: var(--pop);
+    border: 2.5px solid var(--navy);
+    box-shadow: 0 3px 0 var(--navy);
+  }
+  .uses-controls__play svg {
+    width: 55%;
+  }
+
+  /* linktree */
+  .uses-blobhead {
+    display: grid;
+    justify-items: center;
+    gap: 0.45em;
+    text-align: center;
+    margin: 0.2em 0 0.2em;
+  }
+  .uses-blob {
+    display: block;
+    width: 3.6em;
+    aspect-ratio: 1;
+    background: var(--blue-soft);
+    border: 2.5px solid var(--navy);
+    border-radius: 58% 42% 52% 48% / 46% 56% 44% 54%;
+    box-shadow: inset -0.5em -0.4em 0 var(--blue);
+  }
+  .uses-blob--s {
+    width: 100%;
+    height: 100%;
+  }
+  .uses-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 2.35em;
+    padding: 0.35em 0.6em 0.35em 1em;
+    background: var(--white);
+    border: 2.5px solid var(--navy);
+    border-radius: 99px;
+    font-weight: 650;
+    font-size: 0.95em;
+    box-shadow: 0 3px 0 var(--navy);
+  }
+  .uses-link svg {
+    width: 1.1em;
+    color: var(--blue);
+  }
+
+  /* socials */
+  .uses-profile {
+    display: grid;
+    justify-items: center;
+    gap: 0.4em;
+    text-align: center;
+  }
+  .uses-profile__avatar {
+    flex: none;
+    width: 3.6em;
+    height: 3.6em;
+    padding: 0.25em;
+    border-radius: 50%;
+    background: var(--pop);
+    border: 2.5px solid var(--navy);
+  }
+  .uses-profile__avatar .uses-blob {
+    border-radius: 50%;
+    border-width: 2px;
+  }
+  .uses-profile__handle {
+    display: block;
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    font-size: 1.1em;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .uses-profile__stat {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .uses-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.3em;
+  }
+  .uses-grid i {
+    aspect-ratio: 1;
+    border-radius: 0.4em;
+    border: 2px solid var(--navy);
+    background: var(--blue-soft);
+  }
+  .uses-grid i:nth-child(2),
+  .uses-grid i:nth-child(6) {
+    background: var(--blue);
+  }
+  .uses-grid i:nth-child(3) {
+    background: var(--sky);
+  }
+  .uses-grid i:nth-child(4),
+  .uses-grid i:nth-child(9) {
+    background: var(--pop);
+  }
+  .uses-grid i:nth-child(7) {
+    background: var(--blue);
+  }
+  .uses-grid i:nth-child(5) {
+    background: var(--white);
+  }
+
+  /* reviews */
+  .uses-scr--reviews .uses-scr__title {
+    font-size: 1.6em;
+    margin-top: 0.4em;
+  }
+  .uses-stars {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.15em;
+    margin-top: 0.3em;
+  }
+  .uses-stars svg {
+    width: 19%;
+    overflow: visible;
+  }
+  .uses-stars__fill {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+  .uses-comment {
+    display: grid;
+    gap: 0.45em;
+    padding: 0.8em;
+    margin-top: 0.4em;
+    background: var(--white);
+    border: 2px solid var(--navy);
+    border-radius: 0.8em;
+  }
+  .uses-comment i {
+    height: 0.5em;
+    border-radius: 99px;
+    background: var(--sky);
+  }
+  .uses-comment i:nth-child(2) {
+    width: 80%;
+  }
+  .uses-comment i:nth-child(3) {
+    width: 55%;
+  }
+
+  /* business card */
+  .uses-contact {
+    display: grid;
+    justify-items: center;
+    gap: 0.4em;
+    text-align: center;
+  }
+  .uses-contact__avatar {
+    display: grid;
+    place-items: end center;
+    width: 4em;
+    height: 4em;
+    border-radius: 50%;
+    background: var(--blue-soft);
+    border: 2.5px solid var(--navy);
+    overflow: hidden;
+  }
+  .uses-contact__avatar svg {
+    width: 90%;
+  }
+  .uses-row--field {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .uses-row--field b {
+    flex: none;
+    width: 3.3em;
+    font-size: 0.9em;
+  }
+  .uses-row__bar {
+    flex: 1;
+    height: 0.5em;
+    max-width: var(--bar);
+    border-radius: 99px;
+    background: var(--sky);
+  }
+
+  /* ---------------------------------------------------------------- keychain */
+  .uses-kc {
+    position: absolute;
+    top: 18px;
+    left: clamp(10px, 6%, 56px);
+    width: calc(var(--pw) * 0.6);
+    z-index: 4;
+    transform-origin: 50% 3.33%;
+    cursor: grab;
+    touch-action: none;
+  }
+  .uses-kc:active {
+    cursor: grabbing;
+  }
+  .uses-kc :global(.kc) {
+    filter: drop-shadow(5px 6px 0 oklch(0.306 0.123 263.4 / 0.22));
+  }
+
+  .uses-stage__hint {
+    position: absolute;
+    left: clamp(10px, 6%, 56px);
+    top: calc(18px + var(--pw) * 1.12);
+    width: calc(var(--pw) * 0.75);
+    font-size: clamp(0.72rem, 0.6rem + 0.5vw, 0.95rem);
+    color: var(--navy);
+    rotate: -8deg;
+    text-align: center;
+    pointer-events: none;
+  }
+  .uses-stage__replay {
+    position: absolute;
+    left: clamp(10px, 4.5%, 40px);
+    bottom: 22px;
+    z-index: 5;
+    min-height: 46px;
+    padding: 0.55em 1em;
+    font-size: var(--step--1);
+    gap: 0.4em;
+  }
+  .uses-stage__replay[hidden] {
+    display: none;
+  }
+
+  /* ---------------------------------------------------------------- picker */
+  .uses-group {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .uses-group__legend {
+    padding: 0;
+  }
+  .uses-group__title {
+    font-size: var(--step-1);
+    color: var(--white);
+  }
+  .uses-group__swoosh {
+    width: 132px;
+    margin-top: -2px;
+    color: var(--blue-soft);
+  }
+  .uses-group__pitch {
+    margin: 0.5em 0 0.9em;
+    max-width: 46ch;
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--fg-soft);
+    text-wrap: pretty;
+  }
+  .uses-opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 10px;
+  }
+  .uses-opt {
+    position: relative;
+    display: flex;
+  }
+  .uses-opt__input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .uses-opt__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 50px;
+    padding: 5px 1em 5px 6px;
+    background: var(--white);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-pill);
+    box-shadow: 0 5px 0 var(--blue-soft);
+    font-weight: 600;
+    font-size: var(--step-0);
+    line-height: 1.1;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      translate 0.18s var(--ease-pop),
+      box-shadow 0.18s var(--ease-pop),
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .uses-opt__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--sky);
+    color: var(--navy);
+    border: 2.5px solid var(--navy);
+    transition: background-color 0.2s;
+  }
+  .uses-opt__icon svg {
+    width: 22px;
+  }
+  @media (max-width: 599px) {
+    .uses-opts {
+      gap: 10px 8px;
+    }
+    .uses-opt__label {
+      min-height: 46px;
+      padding: 4px 0.85em 4px 5px;
+      font-size: 0.98rem;
+      gap: 0.4em;
+    }
+    .uses-opt__icon {
+      width: 32px;
+      height: 32px;
+    }
+    .uses-opt__icon svg {
+      width: 19px;
+    }
+  }
+  @media (hover: hover) {
+    .uses-opt__label:hover {
+      translate: 0 -2px;
+      box-shadow: 0 7px 0 var(--blue-soft);
+    }
+  }
+  .uses-opt__input:checked + .uses-opt__label {
+    background: oklch(0.52 0.2 264); /* a touch deeper than --blue so white text clears 4.5:1 */
+    color: var(--white);
+    border-color: var(--white);
+    translate: 0 4px;
+    box-shadow: 0 1px 0 var(--blue-soft);
+  }
+  .uses-opt__input:checked + .uses-opt__label .uses-opt__icon {
+    background: var(--pop);
+  }
+  .uses-opt__input:focus-visible + .uses-opt__label {
+    outline: 3px solid var(--pop);
+    outline-offset: 4px;
+  }
+
+  /* ---------------------------------------------------------------- info */
+  .uses-info {
+    position: relative;
+    padding: clamp(18px, 3vw, 26px) clamp(18px, 3vw, 28px);
+    background: var(--white);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-m);
+    box-shadow: 0 7px 0 var(--blue-soft);
+    rotate: -1deg;
+  }
+  .uses-info__label {
+    font-family: var(--font-bubble);
+    font-size: var(--step-1);
+    line-height: 1.1;
+    color: var(--blue);
+  }
+  .uses-info__short {
+    margin-top: 0.35em;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+  .uses-info__need {
+    margin-top: 0.8em;
+    padding-top: 0.75em;
+    border-top: 2.5px dashed var(--sky);
+    font-weight: 600;
+    text-wrap: pretty;
+  }
+  .uses-info__give {
+    display: inline-block;
+    margin-right: 0.3em;
+    padding: 0.15em 0.5em;
+    background: var(--pop);
+    border: 2px solid var(--navy);
+    border-radius: 8px;
+    font-size: 0.82em;
+    rotate: -2deg;
+  }
+
+  /* ---------------------------------------------------------------- cta */
+  .uses__cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 24px;
+  }
+  .uses__tagline {
+    font-size: var(--step-1);
+    color: var(--blue-soft);
+    rotate: -3deg;
+  }
+
+  /* ---------------------------------------------------------------- larger */
+  @media (min-width: 600px) {
+    .uses-stage {
+      --pw: clamp(180px, 30vw, 230px);
+    }
+    .uses-stage__sparks {
+      display: block;
+    }
+    .uses-phone {
+      right: max(9%, calc(50% - var(--pw) - 30px));
+    }
+    .uses-kc,
+    .uses-stage__hint {
+      left: max(9%, calc(50% - var(--pw) * 0.6 - 90px));
+    }
+    .uses-stage__replay {
+      left: max(5%, calc(50% - var(--pw) * 0.6 - 120px));
+      bottom: 26px;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .uses__grid {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      grid-template-rows: auto auto auto 1fr;
+      grid-template-areas:
+        'head   stage'
+        'picker stage'
+        'info   stage'
+        'cta    stage';
+      column-gap: clamp(40px, 5vw, 72px);
+      row-gap: 40px;
+    }
+    .uses__main {
+      display: contents;
+    }
+    .uses__doodle--squiggle {
+      display: block;
+    }
+    .uses__picker {
+      grid-area: picker;
+    }
+    .uses__stagewrap {
+      grid-area: stage;
+      align-self: start;
+      top: max(104px, calc(50vh - 250px));
+      margin: 0;
+      padding: 0;
+      background: none;
+    }
+    .uses-stage {
+      --pw: 216px;
+    }
+    .uses-info {
+      padding: 20px 24px;
+    }
+    .uses__scribble {
+      display: block;
+      right: 18%;
+      bottom: -1.4em;
+    }
+    .uses__cta {
+      align-self: end;
+    }
+  }
+
+  @media (min-width: 1240px) {
+    .uses-stage {
+      --pw: 226px;
+    }
+  }
+</style>

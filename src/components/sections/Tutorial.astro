@@ -1,0 +1,1403 @@
+---
+/**
+ * Tutorial: reprogramme your Quick Link yourself.
+ *
+ * A drawn phone walks through the six steps from site.ts. The ordered list
+ * beside it is the real content (all six always readable); each item jumps
+ * the phone to that step. Back / Next / Play all sit under the phone.
+ *
+ * JS (src/scripts/sections/tutorial.ts) adds: rubbery screen swaps, each
+ * step's little animation, autoplay, arrow keys and the live announcement.
+ * With JS off the phone shows step 1 and the list is complete.
+ */
+import Cloud from '../Cloud.astro';
+import Doodle from '../Doodle.astro';
+import Keychain from '../Keychain.astro';
+import { tutorial } from '../../data/site';
+
+const { intro, app, appNote, steps, tips } = tutorial;
+const total = steps.length;
+const exampleLink = 'yourlink.ie/hello';
+---
+
+<section id="tutorial" class="section world-sky tutorial" aria-labelledby="tutorial-title">
+  <div class="tut-dots halftone" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="tut-head">
+      <h2 class="title tut-title" id="tutorial-title">
+        Programme it yourself<span class="sr-only">: </span>
+        <span class="tut-aside marker">
+          the tutorial
+          <Doodle name="arrow" class="tut-aside__arrow" weight={6} />
+        </span>
+      </h2>
+      <div class="tut-intro">
+        <p class="lede tut-lede">{intro}</p>
+        <p class="tut-app">
+          <svg class="tut-app__tile" viewBox="0 0 48 48" aria-hidden="true">
+            <rect x="4" y="5" width="40" height="40" rx="12" fill="var(--navy)"></rect>
+            <rect x="3" y="2" width="40" height="40" rx="12" fill="var(--blue)" stroke="var(--navy)" stroke-width="3"></rect>
+            <g fill="none" stroke="var(--white)" stroke-width="3.6" stroke-linecap="round">
+              <path d="M17 17 A7 7 0 0 1 17 27"></path>
+              <path d="M22.5 12.5 A13 13 0 0 1 22.5 31.5"></path>
+              <path d="M28 8.5 A19 19 0 0 1 28 35.5"></path>
+            </g>
+          </svg>
+          <span>
+            {appNote.startsWith(app) ? (
+              <>
+                <strong>{app}</strong>
+                {appNote.slice(app.length)}
+              </>
+            ) : (
+              appNote
+            )}
+          </span>
+        </p>
+      </div>
+    </header>
+
+    <div class="tut-player" data-tut>
+      <!-- ============ The drawn phone ============ -->
+      <div class="tut-stagecol">
+        <figure class="tut-stage" data-tut-stage>
+          <Doodle name="sparks" class="tut-deco tut-deco--sparks" weight={6} />
+          <Doodle name="star" class="tut-deco tut-deco--star" weight={4} />
+          <Cloud class="tut-cloud" aria-hidden="true" />
+
+          <div class="tut-kc" data-tut-kc aria-hidden="true">
+            <Keychain face="nfc" discOnly class="tut-kc__svg" />
+          </div>
+
+          <div class="tut-phone" data-tut-phone aria-hidden="true">
+            <span class="tut-phone__btn tut-phone__btn--a"></span>
+            <span class="tut-phone__btn tut-phone__btn--b"></span>
+            <div class="tut-screen" data-tut-screen>
+              <span class="tut-notch"></span>
+
+              <!-- 1. Get the app -->
+              <div class="tut-scr tut-scr--1" data-scr="0">
+                <div class="s1-grid">
+                  <span class="s1-blob" style="--c:var(--blue-soft)"></span>
+                  <span class="s1-blob s1-blob--round" style="--c:var(--white)"></span>
+                  <span class="s1-blob" style="--c:var(--blue)"></span>
+                  <span class="s1-blob s1-blob--round" style="--c:var(--blue)"></span>
+                  <span class="s1-blob" style="--c:var(--sky)"></span>
+                  <span class="s1-blob" style="--c:var(--blue-soft)"></span>
+                  <span class="s1-blob" style="--c:var(--white)"></span>
+                  <span class="s1-blob s1-blob--round" style="--c:var(--blue-soft)"></span>
+                  <span class="s1-blob s1-blob--round" style="--c:var(--sky)"></span>
+                  <span class="s1-blob" style="--c:var(--blue)"></span>
+                  <span class="s1-slot">
+                    <span class="s1-app" data-s1-app>
+                      <svg viewBox="0 0 40 40">
+                        <g fill="none" stroke="var(--white)" stroke-width="4" stroke-linecap="round">
+                          <path d="M14 15 A7 7 0 0 1 14 25"></path>
+                          <path d="M20 10 A13 13 0 0 1 20 30"></path>
+                          <path d="M26 6 A19 19 0 0 1 26 34"></path>
+                        </g>
+                      </svg>
+                    </span>
+                  </span>
+                </div>
+                <div class="s1-sheet" data-s1-sheet>
+                  <span class="s1-sheet__tile">
+                    <svg viewBox="0 0 40 40">
+                      <g fill="none" stroke="var(--white)" stroke-width="4" stroke-linecap="round">
+                        <path d="M14 15 A7 7 0 0 1 14 25"></path>
+                        <path d="M20 10 A13 13 0 0 1 20 30"></path>
+                        <path d="M26 6 A19 19 0 0 1 26 34"></path>
+                      </g>
+                    </svg>
+                  </span>
+                  <span class="s1-sheet__lines"><i></i><i></i></span>
+                  <span class="s1-get" data-s1-get>Get</span>
+                </div>
+                <span class="tut-tap" data-tap style="--tx:78%;--ty:83%"></span>
+              </div>
+
+              <!-- 2. Tap "Write" -->
+              <div class="tut-scr tut-scr--2" data-scr="1" hidden>
+                <span class="scr-bar scr-bar--head"></span>
+                <span class="s2-write" data-s2-write>
+                  <svg viewBox="0 0 32 32" class="s2-write__pen">
+                    <path d="M7 25 L9 18 L21 6 L26 11 L14 23 Z M18 9 L23 14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"></path>
+                  </svg>
+                  Write
+                </span>
+                <span class="s2-add" data-s2-add>
+                  <span class="s2-add__plus">+</span>
+                  Add a record
+                </span>
+                <span class="scr-row"><i></i></span>
+                <span class="scr-row"><i style="width:44%"></i></span>
+                <span class="tut-tap" data-tap style="--tx:50%;--ty:30%"></span>
+              </div>
+
+              <!-- 3. Pick what it does -->
+              <div class="tut-scr tut-scr--3" data-scr="2" hidden>
+                <span class="scr-label">Add a record</span>
+                <span class="s3-opt s3-opt--on" data-s3-pick>
+                  <svg viewBox="0 0 100 100" class="s3-ico">
+                    <g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round">
+                      <path d="M44 56 L30 70 C22 78 12 78 6 70 C0 62 2 54 10 46 L26 30 C34 22 44 22 50 30"></path>
+                      <path d="M56 44 L70 30 C78 22 88 22 94 30 C100 38 98 46 90 54 L74 70 C66 78 56 78 50 70"></path>
+                    </g>
+                  </svg>
+                  URL
+                  <svg viewBox="0 0 32 32" class="s3-tick" data-s3-tick>
+                    <circle cx="16" cy="16" r="14" fill="var(--white)" stroke="var(--navy)" stroke-width="3"></circle>
+                    <path d="M9 16.5 L14 21 L23 11" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                </span>
+                <span class="s3-opt">
+                  <svg viewBox="0 0 32 32" class="s3-ico">
+                    <g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round">
+                      <circle cx="16" cy="11" r="5.5"></circle>
+                      <path d="M6 27 C7 20 11 18 16 18 C21 18 25 20 26 27"></path>
+                    </g>
+                  </svg>
+                  Contact
+                </span>
+                <span class="s3-opt">
+                  <svg viewBox="0 0 32 32" class="s3-ico">
+                    <g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round">
+                      <path d="M6 9 H26 M6 16 H22 M6 23 H17"></path>
+                    </g>
+                  </svg>
+                  Text
+                </span>
+                <span class="tut-tap" data-tap style="--tx:46%;--ty:32%"></span>
+              </div>
+
+              <!-- 4. Type it in -->
+              <div class="tut-scr tut-scr--4" data-scr="3" hidden>
+                <span class="scr-label">URL</span>
+                <span class="s4-field">
+                  <span class="s4-text" data-s4-text>{exampleLink}</span><span class="s4-caret"></span>
+                </span>
+                <span class="s4-ok" data-s4-ok>OK</span>
+                <span class="s4-keys" data-s4-keys>
+                  {Array.from({ length: 10 }, () => <i />)}
+                  {Array.from({ length: 9 }, () => <i />)}
+                  {Array.from({ length: 7 }, () => <i />)}
+                  <i class="s4-space"></i>
+                </span>
+                <span class="tut-tap" data-tap style="--tx:76%;--ty:41%"></span>
+              </div>
+
+              <!-- 5. Write to the keychain -->
+              <div class="tut-scr tut-scr--5" data-scr="4" hidden>
+                <span class="s5-labels">
+                  <span class="s5-label s5-label--ready" data-s5-ready>Ready to write</span>
+                  <span class="s5-label s5-label--done" data-s5-done>Done!</span>
+                </span>
+                <span class="s5-target">
+                  <svg viewBox="0 0 100 100" class="s5-waves" data-s5-waves>
+                    <g fill="none" stroke="var(--blue)" stroke-width="9" stroke-linecap="round">
+                      <path d="M34 38 A16 16 0 0 1 34 62"></path>
+                      <path d="M48 26 A32 32 0 0 1 48 74"></path>
+                      <path d="M62 14 A48 48 0 0 1 62 86"></path>
+                    </g>
+                  </svg>
+                  <svg viewBox="0 0 100 100" class="s5-tick" data-s5-tick>
+                    <circle cx="50" cy="54" r="44" fill="var(--navy)"></circle>
+                    <circle cx="50" cy="48" r="44" fill="var(--blue)" stroke="var(--navy)" stroke-width="5"></circle>
+                    <path d="M29 49 L44 63 L72 33" fill="none" stroke="var(--white)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path>
+                  </svg>
+                </span>
+                <span class="s5-hint">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 V5 M6 10 L12 4 L18 10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  Near the top
+                </span>
+              </div>
+
+              <!-- 6. Test it -->
+              <div class="tut-scr tut-scr--6" data-scr="5" hidden>
+                <div class="s6-home">
+                  {Array.from({ length: 12 }, (_, k) => <span class="s6-blob" style={`--c:${['var(--blue-soft)', 'var(--white)', 'var(--sky)', 'var(--blue)'][k % 4]}`} />)}
+                </div>
+                <span class="s6-banner" data-s6-banner>
+                  <span class="s6-banner__ico">
+                    <svg viewBox="0 0 100 100">
+                      <g fill="none" stroke="var(--white)" stroke-width="12" stroke-linecap="round">
+                        <path d="M44 56 L30 70 C22 78 12 78 6 70 C0 62 2 54 10 46 L26 30 C34 22 44 22 50 30"></path>
+                        <path d="M56 44 L70 30 C78 22 88 22 94 30 C100 38 98 46 90 54 L74 70 C66 78 56 78 50 70"></path>
+                      </g>
+                    </svg>
+                  </span>
+                  <span class="s6-banner__txt">
+                    <b>{exampleLink}</b>
+                    <small>Tap to open</small>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+          <figcaption class="sr-only">
+            A drawn phone showing each step of the tutorial.
+          </figcaption>
+        </figure>
+
+        <div class="tut-controls">
+          <button class="btn btn--white tut-ctl tut-ctl--back" type="button" data-tut-prev aria-disabled="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <span class="tut-ctl__lbl">Back</span>
+            <span class="sr-only tut-ctl__sr">Previous step</span>
+          </button>
+          <button class="btn btn--pop tut-ctl tut-ctl--play" type="button" data-tut-play aria-pressed="false">
+            <svg class="tut-ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5 L19 12 L8 18.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"></path></svg>
+            <svg class="tut-ico-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"></rect></svg>
+            <span data-tut-play-lbl>Play all</span>
+          </button>
+          <button class="btn tut-ctl tut-ctl--next" type="button" data-tut-next>
+            <span data-tut-next-lbl>Next</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </button>
+        </div>
+        <!-- Compact mode: the active step sits right under the phone -->
+        <div class="tut-now" aria-hidden="true">
+          {
+            steps.map((s, i) => (
+              <div class="tut-now__item" data-now={i} data-on={i === 0 ? '' : undefined}>
+                <span class="tut-now__n">
+                  {i + 1}
+                  <small>/{total}</small>
+                </span>
+                <span class="tut-now__body">
+                  <b>{s.title}</b>
+                  <span>{s.text}</span>
+                </span>
+              </div>
+            ))
+          }
+        </div>
+
+        <p class="sr-only" aria-live="polite" data-tut-live></p>
+      </div>
+
+      <!-- ============ The steps (the real content) ============ -->
+      <ol class="tut-steps" data-tut-steps aria-label="Steps">
+        {
+          steps.map((s, i) => (
+            <li class="tut-step" data-step={i} data-on={i === 0 ? '' : undefined}>
+              <h3 class="tut-step__h">
+                <button class="tut-step__btn" type="button" data-step-btn={i} aria-current={i === 0 ? 'step' : undefined}>
+                  <span class="tut-step__n" aria-hidden="true">{i + 1}</span>
+                  <span class="sr-only">Step {i + 1}: </span>
+                  <span class="tut-step__title">{s.title}</span>
+                </button>
+              </h3>
+              <p class="tut-step__text">{s.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <!-- ============ Tips: three scribbled notes ============ -->
+    <div class="tut-tips">
+      <h3 class="tut-tips__h marker">
+        Handy tips
+        <Doodle name="squiggle" class="tut-tips__squig" weight={5} />
+      </h3>
+      <ul class="tut-notes">
+        <li class="tut-note tut-note--bubble" style="--tilt:-2.5deg">
+          <svg class="tut-note__doodle" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="var(--navy)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="18" y="6" width="28" height="52" rx="7"></rect>
+              <path d="M28 12 H36"></path>
+            </g>
+            <circle cx="32" cy="20" r="5" fill="var(--pop)" stroke="var(--navy)" stroke-width="3"></circle>
+            <g fill="none" stroke="var(--navy)" stroke-width="3.5" stroke-linecap="round">
+              <path d="M8 14 L13 17"></path><path d="M6 24 L12 23"></path><path d="M52 16 L57 12"></path>
+            </g>
+          </svg>
+          <p>{tips[0]}</p>
+        </li>
+        <li class="tut-note tut-note--sticky" style="--tilt:3deg">
+          <span class="tut-note__tape" aria-hidden="true"></span>
+          <svg class="tut-note__doodle" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="var(--navy)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="14" y="8" width="30" height="50" rx="9"></rect>
+              <rect x="19" y="13" width="20" height="40" rx="5" stroke-width="3"></rect>
+              <path d="M44 16 L58 30 M58 16 L44 30" stroke-width="5"></path>
+            </g>
+          </svg>
+          <p>{tips[1]}</p>
+        </li>
+        <li class="tut-note tut-note--card" style="--tilt:-1.2deg">
+          <span class="tut-note__tape tut-note__tape--r" aria-hidden="true"></span>
+          <svg class="tut-note__doodle" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="var(--navy)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M24 46 V12 L50 6 V40"></path>
+              <path d="M24 20 L50 14"></path>
+            </g>
+            <ellipse cx="17" cy="47" rx="8" ry="6.5" fill="var(--blue)" stroke="var(--navy)" stroke-width="3.5"></ellipse>
+            <ellipse cx="43" cy="41" rx="8" ry="6.5" fill="var(--blue)" stroke="var(--navy)" stroke-width="3.5"></ellipse>
+          </svg>
+          <p>{tips[2]}</p>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initTutorial } from '../../scripts/sections/tutorial';
+  initTutorial();
+</script>
+
+<style>
+  /* ==========================================================================
+     Section frame
+     ========================================================================== */
+  .tutorial {
+    --tut-w: clamp(150px, min(44vw, 25svh), 200px); /* phone width */
+    overflow: clip;
+  }
+  @media (min-width: 760px) {
+    .tutorial {
+      --tut-w: clamp(206px, 22vw, 262px);
+    }
+  }
+  .tut-dots {
+    position: absolute;
+    right: -6%;
+    top: 4%;
+    width: clamp(220px, 34vw, 460px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: oklch(0.306 0.123 263.4 / 0.14);
+    mask-image: radial-gradient(circle, black 30%, transparent 70%);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  /* ---------- Heading ---------- */
+  .tut-head {
+    display: grid;
+    gap: clamp(20px, 3vw, 40px);
+    margin-bottom: clamp(36px, 6vw, 72px);
+  }
+  @media (min-width: 900px) {
+    .tut-head {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      align-items: end;
+    }
+  }
+  .tut-title {
+    position: relative;
+    max-width: 11ch;
+    padding-bottom: 0.15em;
+  }
+  .tut-aside {
+    position: absolute;
+    right: -0.4em;
+    bottom: -0.55em;
+    display: inline-block;
+    font-size: clamp(1.15rem, 0.9rem + 1vw, 1.7rem);
+    color: var(--blue);
+    rotate: -7deg;
+    white-space: nowrap;
+  }
+  .tut-aside__arrow {
+    position: absolute;
+    width: 1.9em;
+    left: -2.1em;
+    top: -0.9em;
+    color: var(--navy);
+    rotate: 190deg;
+    scale: -1 1;
+  }
+  @media (max-width: 520px) {
+    .tut-title {
+      max-width: none;
+      padding-bottom: 1.1em;
+    }
+    .tut-aside {
+      right: auto;
+      left: 4.2em;
+      bottom: 0;
+    }
+  }
+  .tut-intro {
+    display: grid;
+    gap: 18px;
+  }
+  .tut-lede {
+    max-width: 36ch;
+  }
+  .tut-app {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 40ch;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+  .tut-app strong {
+    color: var(--navy);
+  }
+  .tut-app__tile {
+    width: 46px;
+    flex: none;
+    rotate: -6deg;
+  }
+
+  /* ==========================================================================
+     Player: phone + steps
+     ========================================================================== */
+  .tut-player {
+    display: grid;
+    gap: clamp(28px, 5vw, 48px);
+  }
+  @media (min-width: 760px) {
+    .tut-player {
+      grid-template-columns: auto minmax(0, 560px);
+      justify-content: center;
+      align-items: start;
+      column-gap: clamp(32px, 6vw, 96px);
+    }
+  }
+  .tut-stagecol {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  @media (min-width: 760px) {
+    .tut-stagecol {
+      gap: 22px;
+    }
+  }
+
+  /* ---------- Stage ---------- */
+  .tut-stage {
+    position: relative;
+    width: calc(var(--tut-w) * 1.6);
+    max-width: 100%;
+    padding-top: calc(var(--tut-w) * 0.3);
+    padding-bottom: calc(var(--tut-w) * 0.12);
+    display: grid;
+    justify-items: center;
+    margin: 0;
+  }
+  .tut-cloud {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: calc(var(--tut-w) * 1.6);
+    max-width: 100%;
+    translate: -50% 0;
+    z-index: 0;
+    --cloud-fill: var(--cloud);
+  }
+  .tut-deco {
+    position: absolute;
+    color: var(--navy);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .tut-deco--sparks {
+    width: calc(var(--tut-w) * 0.24);
+    left: 2%;
+    top: calc(var(--tut-w) * 0.2);
+    rotate: -28deg;
+  }
+  .tut-deco--star {
+    width: calc(var(--tut-w) * 0.14);
+    right: 4%;
+    top: 46%;
+    color: var(--blue);
+  }
+
+  /* ---------- Keychain (behind the phone's top) ---------- */
+  .tut-kc {
+    position: absolute;
+    top: calc(var(--tut-w) * -0.04);
+    left: calc(50% + var(--tut-w) * 0.1);
+    width: calc(var(--tut-w) * 0.48);
+    z-index: 1;
+    visibility: hidden; /* decorative: only steps 5 and 6 bring it in */
+    pointer-events: none;
+  }
+  .tut-kc__svg {
+    width: 100%;
+  }
+
+  /* ---------- Phone ---------- */
+  .tut-phone {
+    position: relative;
+    z-index: 2;
+    width: var(--tut-w);
+    aspect-ratio: 1 / 2;
+    padding: calc(var(--tut-w) * 0.045);
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: calc(var(--tut-w) * 0.17);
+    box-shadow: 9px 10px 0 var(--navy);
+    rotate: -4deg;
+  }
+  .tut-phone__btn {
+    position: absolute;
+    right: calc(var(--line) * -1 - 5px);
+    width: 7px;
+    border: var(--line) solid var(--navy);
+    border-left: 0;
+    border-radius: 0 6px 6px 0;
+    background: var(--blue-soft);
+  }
+  .tut-phone__btn--a {
+    top: 18%;
+    height: 9%;
+  }
+  .tut-phone__btn--b {
+    top: 30%;
+    height: 14%;
+  }
+  .tut-screen {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border: var(--line) solid var(--navy);
+    border-radius: calc(var(--tut-w) * 0.12);
+    background: var(--cloud);
+    container-type: inline-size;
+    font-family: var(--font-body);
+    color: var(--navy);
+  }
+  .tut-notch {
+    position: absolute;
+    top: 3.5cqw;
+    left: 50%;
+    width: 30cqw;
+    height: 7.5cqw;
+    translate: -50% 0;
+    border-radius: 99px;
+    background: var(--navy);
+    z-index: 5;
+  }
+
+  /* Each screen fills the display. Only one is ever shown. */
+  .tut-scr {
+    position: absolute;
+    inset: 0;
+    padding: 17cqw 8cqw 8cqw;
+    display: flex;
+    flex-direction: column;
+    gap: 5cqw;
+    transform-origin: 50% 85%;
+  }
+  .tut-scr[hidden] {
+    display: none;
+  }
+
+  /* Shared bits */
+  .scr-bar {
+    display: block;
+    height: 4cqw;
+    border-radius: 9px;
+    background: var(--blue-soft);
+  }
+  .scr-bar--head {
+    width: 46%;
+    margin-bottom: 2cqw;
+  }
+  .scr-row {
+    display: flex;
+    align-items: center;
+    height: 13cqw;
+    padding-inline: 5cqw;
+    border: 2px solid var(--navy);
+    border-radius: 4cqw;
+    background: var(--white);
+  }
+  .scr-row i {
+    width: 64%;
+    height: 3.6cqw;
+    border-radius: 9px;
+    background: var(--sky);
+  }
+  .scr-label {
+    font-size: 7cqw;
+    font-weight: 650;
+    line-height: 1.1;
+  }
+  /* The "fingertip" that taps things */
+  .tut-tap {
+    position: absolute;
+    left: var(--tx);
+    top: var(--ty);
+    width: 16cqw;
+    aspect-ratio: 1;
+    margin: -8cqw 0 0 -8cqw;
+    border-radius: 50%;
+    border: 2.5px solid var(--navy);
+    background: oklch(0.879 0.162 90.9 / 0.75);
+    opacity: 0; /* only exists mid-animation */
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  /* 1. Get the app */
+  .s1-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6cqw;
+    padding: 2cqw 2cqw 0;
+  }
+  .s1-blob,
+  .s1-slot {
+    aspect-ratio: 1;
+    border-radius: 30%;
+  }
+  .s1-blob {
+    background: var(--c);
+    border: 2px solid var(--navy);
+  }
+  .s1-blob--round {
+    border-radius: 50%;
+  }
+  .s1-slot {
+    position: relative;
+    border: 2px dashed var(--blue-soft);
+  }
+  .s1-app,
+  .s1-sheet__tile {
+    display: grid;
+    place-items: center;
+    background: var(--blue);
+    border: 2px solid var(--navy);
+    border-radius: 30%;
+    box-shadow: 0 1.4cqw 0 var(--navy);
+  }
+  .s1-app {
+    position: absolute;
+    inset: -2px;
+  }
+  .s1-app svg,
+  .s1-sheet__tile svg {
+    width: 70%;
+  }
+  .s1-sheet {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 3.5cqw;
+    padding: 4cqw;
+    background: var(--white);
+    border: 2px solid var(--navy);
+    border-radius: 6cqw;
+    box-shadow: 0 1.6cqw 0 var(--navy);
+  }
+  .s1-sheet__tile {
+    width: 17cqw;
+    flex: none;
+  }
+  .s1-sheet__lines {
+    flex: 1;
+    display: grid;
+    gap: 2.4cqw;
+  }
+  .s1-sheet__lines i {
+    height: 3.4cqw;
+    border-radius: 9px;
+    background: var(--sky);
+  }
+  .s1-sheet__lines i:first-child {
+    width: 90%;
+    background: var(--blue-soft);
+  }
+  .s1-sheet__lines i:last-child {
+    width: 60%;
+  }
+  .s1-get {
+    padding: 1.6cqw 4.4cqw;
+    font-family: var(--font-bubble);
+    font-size: 6.4cqw;
+    line-height: 1.1;
+    color: var(--white);
+    background: var(--blue);
+    border: 2px solid var(--navy);
+    border-radius: 99px;
+  }
+
+  /* 2. Tap Write */
+  .s2-write {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3cqw;
+    height: 26cqw;
+    font-family: var(--font-bubble);
+    font-size: 10cqw;
+    color: var(--white);
+    background: var(--blue);
+    border: 2.5px solid var(--navy);
+    border-radius: 7cqw;
+    box-shadow: 0 2.2cqw 0 var(--navy);
+    margin-bottom: 2cqw;
+  }
+  .s2-write__pen {
+    width: 10cqw;
+  }
+  .s2-add {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    height: 15cqw;
+    padding-inline: 3.5cqw;
+    font-size: 6.6cqw;
+    font-weight: 650;
+    background: var(--pop);
+    border: 2px solid var(--navy);
+    border-radius: 4cqw;
+    transform-origin: 50% 0;
+  }
+  .s2-add__plus {
+    display: grid;
+    place-items: center;
+    width: 8.5cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--white);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* 3. Pick */
+  .s3-opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4cqw;
+    height: 19cqw;
+    padding-inline: 4.5cqw;
+    font-family: var(--font-bubble);
+    font-size: 8cqw;
+    background: var(--white);
+    border: 2.5px solid var(--navy);
+    border-radius: 5.5cqw;
+    box-shadow: 0 1.6cqw 0 var(--navy);
+  }
+  .s3-opt--on {
+    background: var(--blue);
+    color: var(--white);
+  }
+  .s3-opt--on[data-off='1'] {
+    background: var(--white);
+    color: var(--navy);
+  }
+  .s3-ico {
+    width: 9cqw;
+    flex: none;
+  }
+  .s3-tick {
+    position: absolute;
+    right: -2.4cqw;
+    top: -3cqw;
+    width: 11cqw;
+  }
+
+  /* 4. Type */
+  .s4-field {
+    display: flex;
+    align-items: center;
+    height: 15cqw;
+    padding-inline: 3.5cqw;
+    font-size: 6.6cqw;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    background: var(--white);
+    border: 2.5px solid var(--navy);
+    border-radius: 4cqw;
+  }
+  .s4-caret {
+    width: 2px;
+    height: 1.1em;
+    margin-left: 1px;
+    background: var(--blue);
+    animation: tut-blink 1s steps(1) infinite;
+  }
+  @keyframes tut-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  .s4-ok {
+    align-self: flex-end;
+    padding: 2cqw 6cqw;
+    font-family: var(--font-bubble);
+    font-size: 7cqw;
+    line-height: 1.1;
+    color: var(--white);
+    background: var(--blue);
+    border: 2px solid var(--navy);
+    border-radius: 99px;
+    box-shadow: 0 1.4cqw 0 var(--navy);
+  }
+  .s4-keys {
+    margin: auto -5cqw -5cqw;
+    padding: 4cqw 3cqw;
+    display: grid;
+    grid-template-columns: repeat(20, 1fr);
+    gap: 2cqw 1.4cqw;
+    background: var(--sky);
+    border-top: 2px solid var(--navy);
+  }
+  .s4-keys i {
+    grid-column: span 2;
+    height: 8cqw;
+    border-radius: 1.8cqw;
+    background: var(--white);
+    border: 1.5px solid var(--navy);
+  }
+  .s4-keys i:nth-child(11) {
+    grid-column: 2 / span 2;
+  }
+  .s4-keys i:nth-child(20) {
+    grid-column: 4 / span 2;
+  }
+  .s4-keys .s4-space {
+    grid-column: 6 / span 10;
+  }
+
+  /* 5. Write to the keychain */
+  .s5-labels {
+    display: grid;
+    text-align: center;
+    margin-top: 3cqw;
+  }
+  .s5-label {
+    grid-area: 1 / 1;
+    font-family: var(--font-bubble);
+    font-size: 9.4cqw;
+    line-height: 1.1;
+  }
+  .s5-label--ready {
+    opacity: 0; /* finished state shows "Done!" */
+  }
+  .s5-target {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 74cqw;
+    aspect-ratio: 1;
+    margin: 4cqw auto 0;
+    border-radius: 50%;
+    border: 2.5px dashed var(--blue-soft);
+    background: var(--white);
+  }
+  .s5-waves {
+    width: 62%;
+    opacity: 0.25;
+  }
+  .s5-tick {
+    position: absolute;
+    width: 64%;
+    overflow: visible;
+  }
+
+  .s5-hint {
+    margin: auto auto 2cqw;
+    display: flex;
+    align-items: center;
+    gap: 2cqw;
+    padding: 2cqw 4.5cqw 2cqw 3cqw;
+    font-size: 6cqw;
+    font-weight: 650;
+    background: var(--white);
+    border: 2px solid var(--navy);
+    border-radius: 99px;
+  }
+  .s5-hint svg {
+    width: 6.5cqw;
+    color: var(--blue);
+  }
+
+  /* 6. Test it */
+  .tut-scr--6 {
+    background:
+      radial-gradient(circle at 80% 90%, var(--sky) 0 30%, transparent 30.5%),
+      var(--cloud);
+  }
+  .s6-home {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7cqw;
+    padding: 30cqw 3cqw 0;
+  }
+  .s6-blob {
+    aspect-ratio: 1;
+    border-radius: 30%;
+    background: var(--c);
+    border: 2px solid var(--navy);
+  }
+  .s6-banner {
+    position: absolute;
+    left: 5cqw;
+    right: 5cqw;
+    top: 14cqw;
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    padding: 3.2cqw;
+    background: var(--white);
+    border: 2.5px solid var(--navy);
+    border-radius: 5cqw;
+    box-shadow: 0 1.8cqw 0 var(--navy);
+    z-index: 4;
+  }
+  .s6-banner__ico {
+    display: grid;
+    place-items: center;
+    width: 13cqw;
+    aspect-ratio: 1;
+    flex: none;
+    background: var(--blue);
+    border: 2px solid var(--navy);
+    border-radius: 3.6cqw;
+  }
+  .s6-banner__ico svg {
+    width: 70%;
+  }
+  .s6-banner__txt {
+    display: grid;
+    min-width: 0;
+    line-height: 1.15;
+  }
+  .s6-banner__txt b {
+    font-size: 5.6cqw;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .s6-banner__txt small {
+    font-size: 4.6cqw;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  /* ---------- Compact "now" card (phones) ---------- */
+  .tut-now {
+    display: grid;
+    width: 100%;
+    max-width: 30rem;
+    padding: 14px 16px;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-m);
+    box-shadow: var(--drop-side);
+  }
+  .tut-now__item {
+    display: none;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .tut-now__item[data-on] {
+    display: flex;
+  }
+  .tut-now__n {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    aspect-ratio: 1;
+    font-family: var(--font-bubble);
+    font-size: 1.45rem;
+    line-height: 1;
+    color: var(--white);
+    background: var(--blue);
+    border: var(--line) solid var(--navy);
+    border-radius: 50%;
+    box-shadow: 0 3px 0 var(--navy);
+  }
+  .tut-now__n small {
+    display: none;
+  }
+  .tut-now__body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .tut-now__body b {
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    font-size: var(--step-1);
+    line-height: 1.15;
+  }
+  .tut-now__body span {
+    color: var(--ink-soft);
+    font-size: var(--step--1);
+    line-height: 1.45;
+  }
+  @media (min-width: 760px) {
+    .tut-now {
+      display: none;
+    }
+  }
+
+  /* ---------- Controls ---------- */
+  .tut-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+  }
+  .tut-ctl {
+    padding-inline: 1.1em;
+    min-height: 50px;
+    font-size: 1.05rem;
+  }
+  .tut-ctl svg {
+    width: 1.05em;
+    flex: none;
+  }
+  .tut-ctl--play {
+    min-width: 8.6em;
+  }
+  .tut-ico-stop,
+  .tut-ctl--play[aria-pressed='true'] .tut-ico-play {
+    display: none;
+  }
+  .tut-ctl--play[aria-pressed='true'] .tut-ico-stop {
+    display: block;
+  }
+  /* Keep Back focusable at step 1, just quiet. */
+  .tut-ctl[aria-disabled='true'] {
+    pointer-events: auto;
+    opacity: 0.5;
+    cursor: default;
+  }
+  .tut-ctl[aria-disabled='true']:hover,
+  .tut-ctl[aria-disabled='true']:active {
+    translate: none;
+    scale: none;
+    box-shadow: var(--drop);
+  }
+  .tut-ctl__sr {
+    display: none;
+  }
+  @media (max-width: 419px) {
+    .tut-ctl--back {
+      width: 50px;
+      padding: 0;
+    }
+    .tut-ctl--back .tut-ctl__lbl {
+      display: none;
+    }
+    .tut-ctl--back .tut-ctl__sr {
+      display: block;
+    }
+    .tut-ctl--play {
+      min-width: 0;
+      flex: 1;
+      max-width: 10em;
+    }
+  }
+
+  /* ---------- Step list ---------- */
+  .tut-steps {
+    counter-reset: none;
+    display: grid;
+    gap: 8px;
+  }
+  .tut-step {
+    position: relative;
+    padding: 12px 16px 14px 70px;
+    border: var(--line) solid transparent;
+    border-radius: var(--r-m);
+    transition:
+      background-color 0.25s,
+      border-color 0.25s,
+      box-shadow 0.35s var(--ease-pop),
+      translate 0.35s var(--ease-pop);
+  }
+  .tut-step:hover {
+    background: oklch(1 0 0 / 0.45);
+  }
+  .tut-step__h {
+    font: inherit;
+  }
+  .tut-step__btn {
+    display: block;
+    text-align: left;
+    min-height: 44px;
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    font-size: var(--step-1);
+    line-height: 1.15;
+    color: var(--navy);
+    border-radius: 10px;
+  }
+  /* The whole card is the target */
+  .tut-step__btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .tut-step__btn:focus-visible {
+    outline: none;
+  }
+  .tut-step:has(.tut-step__btn:focus-visible) {
+    outline: 3px solid var(--navy);
+    outline-offset: 3px;
+  }
+  .tut-step__title {
+    display: inline-block;
+    padding-top: 6px;
+  }
+  .tut-step__n {
+    position: absolute;
+    left: 14px;
+    top: 12px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    aspect-ratio: 1;
+    font-size: 1.3rem;
+    line-height: 1;
+    color: var(--navy);
+    background: var(--cloud);
+    border: var(--line) solid var(--navy);
+    border-radius: 50%;
+    transition:
+      background-color 0.25s,
+      color 0.25s,
+      scale 0.4s var(--ease-pop);
+  }
+  .tut-step__text {
+    color: var(--ink-soft);
+    font-size: var(--step--1);
+    line-height: 1.5;
+    max-width: 46ch;
+    text-wrap: pretty;
+  }
+
+  /* Active step: a sticker that pops off the page */
+  .tut-step[data-on] {
+    background: var(--white);
+    border-color: var(--navy);
+    box-shadow: var(--drop-side);
+    translate: -4px 0;
+    padding: 20px 20px 22px 82px;
+  }
+  .tut-step[data-on] .tut-step__btn {
+    font-size: var(--step-2);
+  }
+  .tut-step[data-on] .tut-step__n {
+    color: var(--white);
+    background: var(--blue);
+    scale: 1.12;
+    top: 20px;
+    left: 20px;
+    box-shadow: 0 3px 0 var(--navy);
+  }
+  .tut-step[data-on] .tut-step__text {
+    color: var(--navy);
+    font-size: var(--step-0);
+  }
+  @media (max-width: 759px) {
+    .tut-steps {
+      gap: 4px;
+    }
+    .tut-step {
+      padding-left: 64px;
+    }
+    /* The "now" card under the phone is the sticker here; the list just marks the spot. */
+    .tut-steps {
+      margin-top: 12px;
+    }
+    .tut-step[data-on] {
+      translate: 0 0;
+      background: oklch(1 0 0 / 0.5);
+      border-color: transparent;
+      box-shadow: none;
+      padding: 12px 16px 14px 64px;
+    }
+    .tut-step[data-on] .tut-step__n {
+      top: 12px;
+      left: 14px;
+      scale: 1;
+    }
+    .tut-step[data-on] .tut-step__btn {
+      font-size: var(--step-1);
+    }
+    .tut-step[data-on] .tut-step__text {
+      font-size: var(--step--1);
+    }
+  }
+
+  /* ==========================================================================
+     Tips
+     ========================================================================== */
+  .tut-tips {
+    margin-top: clamp(56px, 9vw, 110px);
+  }
+  .tut-tips__h {
+    position: relative;
+    display: inline-block;
+    font-size: var(--step-2);
+    color: var(--navy);
+    rotate: -3deg;
+    margin: 0 0 clamp(24px, 4vw, 40px) 4px;
+  }
+  .tut-tips__squig {
+    display: block;
+    width: 100%;
+    color: var(--blue);
+    margin-top: 4px;
+  }
+  .tut-notes {
+    display: grid;
+    gap: 36px 28px;
+    align-items: start;
+  }
+  @media (min-width: 700px) {
+    .tut-notes {
+      grid-template-columns: 1.05fr 0.85fr;
+    }
+    .tut-note--card {
+      grid-column: 1 / -1;
+      justify-self: center;
+      max-width: 40rem;
+    }
+  }
+  @media (min-width: 1080px) {
+    .tut-notes {
+      grid-template-columns: 1.1fr 0.8fr 1.35fr;
+    }
+    .tut-note--card {
+      grid-column: auto;
+      max-width: none;
+      margin-top: 28px;
+    }
+    .tut-note--sticky {
+      margin-top: 48px;
+    }
+  }
+  .tut-note {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    color: var(--navy);
+    rotate: var(--tilt);
+    transform-origin: 50% 0;
+  }
+  .tut-note p {
+    font-family: var(--font-marker);
+    font-weight: 560;
+    font-variation-settings:
+      'BNCE' 10,
+      'INFM' 20;
+    font-size: 1.02rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .tut-note__doodle {
+    width: 52px;
+    flex: none;
+  }
+  @media (hover: hover) {
+    .tut-note:hover {
+      animation: tut-wiggle 0.6s var(--ease-out);
+    }
+  }
+  @keyframes tut-wiggle {
+    20% {
+      rotate: calc(var(--tilt) - 3.5deg);
+    }
+    50% {
+      rotate: calc(var(--tilt) + 3deg);
+    }
+    80% {
+      rotate: calc(var(--tilt) - 1deg);
+    }
+  }
+
+  /* Speech bubble with a tail */
+  .tut-note--bubble {
+    padding: 20px 22px;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: 34px 34px 34px 10px;
+    box-shadow: var(--drop-side);
+    margin-bottom: 18px;
+  }
+  .tut-note--bubble::after {
+    content: '';
+    position: absolute;
+    left: 26px;
+    bottom: -22px;
+    width: 30px;
+    height: 24px;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-top: 0;
+    border-right: 0;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+    border-radius: 0 0 0 4px;
+    transform: skewX(-18deg);
+  }
+
+  /* Small square sticky note */
+  .tut-note--sticky {
+    flex-direction: column;
+    gap: 8px;
+    padding: 26px 20px 22px;
+    background: var(--pop);
+    border: var(--line) solid var(--navy);
+    border-radius: 6px 6px 26px 6px;
+    box-shadow: 5px 6px 0 var(--navy);
+    max-width: 19rem;
+    justify-self: center;
+  }
+  .tut-note--sticky .tut-note__doodle {
+    width: 44px;
+  }
+
+  /* Wide index card */
+  .tut-note--card {
+    padding: 24px 24px 22px;
+    background: var(--cloud);
+    border: var(--line) solid var(--navy);
+    border-radius: 18px;
+    box-shadow: var(--drop-side);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(1.53rem - 1.5px),
+      oklch(0.703 0.146 265.9 / 0.35) calc(1.53rem - 1.5px) 1.53rem
+    );
+    background-position: 0 22px;
+  }
+  .tut-note__tape {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    width: 72px;
+    height: 24px;
+    translate: -50% 0;
+    rotate: -4deg;
+    background: oklch(0.703 0.146 265.9 / 0.55);
+    border: 2px solid var(--navy);
+    border-radius: 3px;
+  }
+  .tut-note__tape--r {
+    left: auto;
+    right: 18px;
+    translate: none;
+    rotate: 8deg;
+  }
+
+  /* Paused when off screen (class set by JS) */
+  .tutorial.is-off .s4-caret {
+    animation-play-state: paused;
+  }
+</style>

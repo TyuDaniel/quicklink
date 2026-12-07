@@ -1,0 +1,85 @@
+---
+/**
+ * The "Quick Link" bubble wordmark from the poster.
+ *
+ *   <Wordmark />                 stacked, two lines (hero / footer)
+ *   <Wordmark inline />          one line (nav)
+ *   <Wordmark halo />            adds the white sticker-cut outline (use on busy backgrounds)
+ *
+ * Size with font-size on the root. Each letter is a span.wm__ch (with --i index)
+ * so it can be animated individually.
+ * Colours: --wm-quick, --wm-link, --wm-edge.
+ */
+interface Props {
+  inline?: boolean;
+  halo?: boolean;
+  class?: string;
+  as?: string;
+  [key: string]: unknown;
+}
+const { inline = false, halo = false, class: cls = '', as: Tag = 'span', ...rest } = Astro.props;
+const quick = [...'Quick'];
+const link = [...'Link'];
+---
+
+<Tag class:list={['wm', { 'wm--inline': inline, 'wm--halo': halo }, cls]} {...rest}>
+  <span class="sr-only">Quick Link</span>
+  <span class="wm__line wm__quick" aria-hidden="true">
+    {quick.map((ch, i) => <span class="wm__ch" style={`--i:${i}`}>{ch}</span>)}
+  </span>
+  <span class="wm__line wm__link" aria-hidden="true">
+    {link.map((ch, i) => <span class="wm__ch" style={`--i:${i + quick.length}`}>{ch}</span>)}
+  </span>
+</Tag>
+
+<style>
+  .wm {
+    --wm-quick: var(--blue);
+    --wm-link: var(--blue-soft);
+    --wm-edge: var(--navy);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    line-height: 0.82;
+    letter-spacing: -0.01em;
+    -webkit-text-stroke: 0.075em var(--wm-edge);
+    paint-order: stroke fill;
+    text-shadow:
+      0 0.04em 0 var(--wm-edge),
+      0 0.08em 0 var(--wm-edge),
+      0 0.12em 0 var(--wm-edge);
+    user-select: none;
+  }
+  .wm--inline {
+    flex-direction: row;
+    gap: 0.24em;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    -webkit-text-stroke-width: 0.055em;
+    text-shadow:
+      0 0.04em 0 var(--wm-edge),
+      0 0.08em 0 var(--wm-edge);
+  }
+  .wm--halo {
+    filter: drop-shadow(0.05em 0 0 var(--white)) drop-shadow(-0.05em 0 0 var(--white))
+      drop-shadow(0 0.05em 0 var(--white)) drop-shadow(0 -0.05em 0 var(--white));
+  }
+  .wm__line {
+    display: flex;
+  }
+  .wm__quick {
+    color: var(--wm-quick);
+  }
+  .wm__link {
+    color: var(--wm-link);
+  }
+  .wm:not(.wm--inline) .wm__link {
+    margin-left: 0.18em;
+  }
+  .wm__ch {
+    display: inline-block;
+    transform-origin: 50% 85%;
+  }
+</style>

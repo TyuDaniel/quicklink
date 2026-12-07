@@ -1,0 +1,63 @@
+---
+/**
+ * Comic starburst sticker (price tags, "NEW!", "No batteries!").
+ * Slot content is centred on the burst.
+ *
+ *   <Burst points={14}>€6</Burst>
+ *
+ * Colours: --burst-fill (default sunshine pop), --burst-line (default navy).
+ * Size with CSS width; always square.
+ * Animation hook: .burst__shape (spin it, pulse it).
+ */
+interface Props {
+  points?: number;
+  /** 0–1: how deep the notches cut. */
+  depth?: number;
+  class?: string;
+  [key: string]: unknown;
+}
+const { points = 14, depth = 0.2, class: cls = '', ...rest } = Astro.props;
+const R = 96;
+const r = R * (1 - depth);
+const pts = Array.from({ length: points * 2 }, (_, i) => {
+  const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+  const rad = i % 2 === 0 ? R : r;
+  return `${(100 + Math.cos(a) * rad).toFixed(1)},${(100 + Math.sin(a) * rad).toFixed(1)}`;
+}).join(' ');
+---
+
+<div class:list={['burst', cls]} {...rest}>
+  <svg class="burst__shape" viewBox="0 0 200 212" aria-hidden="true">
+    <polygon points={pts} transform="translate(0 9)" fill="var(--burst-line)" stroke="var(--burst-line)" stroke-width="5" stroke-linejoin="round"></polygon>
+    <polygon points={pts} fill="var(--burst-fill)" stroke="var(--burst-line)" stroke-width="5" stroke-linejoin="round"></polygon>
+  </svg>
+  <div class="burst__content"><slot /></div>
+</div>
+
+<style>
+  .burst {
+    --burst-fill: var(--pop);
+    --burst-line: var(--navy);
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 140px;
+    aspect-ratio: 200 / 212;
+    color: var(--navy);
+    font-family: var(--font-bubble);
+    text-align: center;
+    line-height: 1;
+  }
+  .burst__shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .burst__content {
+    position: relative;
+    max-width: 66%;
+    padding-bottom: 5%;
+  }
+</style>

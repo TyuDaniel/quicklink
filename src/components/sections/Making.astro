@@ -1,0 +1,631 @@
+---
+/**
+ * HOW WE MAKE IT: one keychain, built in front of you.
+ *
+ * Desktop (>= 900px, motion OK): the texts scroll on the left while one big
+ * comic "stage" stays put on the right (CSS sticky, no pin spacer). A single
+ * master timeline is scrubbed by scroll: blueprint -> 3D print -> chip -> test.
+ *
+ * Phones / tablets (< 900px): four stacked blocks, each with its own smaller
+ * scene that plays once as it scrolls in.
+ *
+ * Reduced motion / no JS: the same four scenes, each drawn in its finished
+ * state by the server. Nothing waits for JS to become visible.
+ *
+ * The SVG scene is rendered by this same component through <Astro.self scene>,
+ * so the art lives in one place. Motion: src/scripts/sections/making.ts
+ */
+import { making } from '../../data/site';
+
+interface Scene {
+  id: string;
+  /** Which stage's finished state the server draws (0-3). */
+  k: number;
+  big?: boolean;
+}
+interface Props {
+  scene?: Scene;
+}
+const { scene } = Astro.props;
+
+const k = scene?.k ?? 3;
+const big = scene?.big ?? false;
+const uid = scene?.id ?? 'mk';
+const show = (cond: boolean) => (cond ? undefined : 'opacity:0;visibility:hidden');
+const f = (n: number) => Math.round(n * 10) / 10;
+
+/* ---- geometry (viewBox 0 0 600 600) ---- */
+const C = { x: 300, y: 374, r: 130 }; // disc
+const discD = `M ${C.x} ${C.y - C.r} A ${C.r} ${C.r} 0 0 1 ${C.x} ${C.y + C.r} A ${C.r} ${C.r} 0 0 1 ${C.x} ${C.y - C.r}`;
+
+// Tap-waves printed on the face: concentric arcs, same as the shared Keychain.
+const waveC = { x: 246, y: 374 };
+const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
+  const p = (a: number) => `${f(cx + r * Math.cos((a * Math.PI) / 180))} ${f(cy + r * Math.sin((a * Math.PI) / 180))}`;
+  return `M ${p(a0)} A ${r} ${r} 0 0 1 ${p(a1)}`;
+};
+const waves = [30, 58, 86].map((r) => arc(waveC.x, waveC.y, r, -42, 42));
+
+// NFC pulse between the finished keychain and the phone.
+const pulseC = { x: 350, y: 396 };
+const pulses = [20, 36, 52].map((r) => arc(pulseC.x, pulseC.y, r, -104, -22));
+
+// Square spiral coil antenna on the chip.
+const coil = (() => {
+  let s = 50;
+  let l = C.x - s / 2,
+    t = C.y - s / 2,
+    r = C.x + s / 2,
+    b = C.y + s / 2;
+  const step = 7;
+  let d = `M ${l} ${t}`;
+  for (let i = 0; i < 3; i++) {
+    d += ` L ${r} ${t} L ${r} ${b} L ${l} ${b} L ${l} ${t + step}`;
+    l += step;
+    t += step;
+    r -= step;
+    b -= step;
+    d += ` L ${l} ${t}`;
+  }
+  return d;
+})();
+
+// Comic shout lines (tapered rays) off the phone's top corner, phone-local coords.
+const sparkO = { x: 74, y: -126 };
+const ray = (a: number, r0: number, r1: number, w0: number, w1: number) => {
+  const rad = (a * Math.PI) / 180;
+  const ux = Math.cos(rad),
+    uy = Math.sin(rad),
+    px = -uy,
+    py = ux;
+  const pt = (r: number, w: number, s: number) => `${f(sparkO.x + ux * r + px * w * s)} ${f(sparkO.y + uy * r + py * w * s)}`;
+  return `M ${pt(r0, w0, 1)} L ${pt(r1, w1, 1)} L ${pt(r1, w1, -1)} L ${pt(r0, w0, -1)} Z`;
+};
+const rays = [ray(-78, 12, 46, 2.5, 6), ray(-42, 14, 52, 2.5, 6.5), ray(-6, 12, 44, 2.5, 6)];
+
+const layerYs = Array.from({ length: 38 }, (_, i) => 212 + i * 8);
+
+const filD = (hx: number, hy: number) => `M 520 84 C 470 124 ${hx + 80} ${hy - 170} ${hx} ${hy - 104}`;
+const park = { x: 300, y: 150 };
+---
+
+{
+  scene ? (
+    <svg class="mk-svg" viewBox="0 0 600 600" aria-hidden="true" focusable="false" data-stage={k} data-big={big ? '' : undefined}>
+      <defs>
+        <pattern id={`${uid}-dots`} width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="12" cy="12" r="2.3" fill="var(--blue-soft)" />
+        </pattern>
+        <clipPath id={`${uid}-build`}>
+          <rect class="mk-build" x="0" y="0" width="600" height="600" />
+        </clipPath>
+        <clipPath id={`${uid}-shape`}>
+          <circle cx="300" cy="236" r="26" />
+          <circle cx={C.x} cy={C.y} r={C.r} />
+        </clipPath>
+        <clipPath id={`${uid}-note`}>
+          <rect class="mk-note__wipe" x="370" y="138" width="200" height="80" />
+        </clipPath>
+      </defs>
+
+      {/* workbench mat: dotted blueprint grid */}
+      <g class="mk-grid" style={k === 0 ? undefined : 'opacity:0.5'}>
+        <rect width="600" height="600" fill={`url(#${uid}-dots)`} />
+        <path d="M0 132 H600 M0 468 H600 M132 0 V600 M468 0 V600" stroke="var(--blue-soft)" stroke-width="2" opacity="0.55" />
+      </g>
+
+      {big && (
+        <g class="mk-hint" style={show(false)}>
+          <text class="mk-t-marker" x="300" y="282" text-anchor="middle" font-size="34">SCROLL TO</text>
+          <text class="mk-t-marker" x="300" y="324" text-anchor="middle" font-size="34">BUILD ONE</text>
+          <path d="M300 352 C294 384 306 404 300 438 M282 420 L300 442 L318 420" fill="none" stroke="var(--navy)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      )}
+
+      {/* 1. blueprint */}
+      <g class="mk-outline" style={show(k === 0)} fill="none" stroke="var(--blue)" stroke-linecap="round" stroke-linejoin="round">
+        <path class="mk-outline__disc" d={discD} stroke-width="5" />
+        <circle class="mk-outline__rest" cx="300" cy="236" r="26" stroke-width="5" />
+        <circle class="mk-outline__rest" cx="300" cy="234" r="10" stroke-width="3.5" />
+        <circle class="mk-outline__rest" cx={C.x} cy={C.y} r="108" stroke-width="3" />
+        <rect class="mk-outline__rest" x="254" y="328" width="92" height="92" rx="14" stroke-width="3" />
+      </g>
+      <g class="mk-dims" style={show(k === 0)}>
+        <g fill="none" stroke="var(--navy)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M108 210 H286" />
+          <path d="M108 504 H290" />
+          <path d="M116 220 V494" />
+          <path d="M108 228 L116 216 L124 228 M108 486 L116 498 L124 486" />
+          <path d="M170 400 V560" />
+          <path d="M430 482 V560" />
+          <path d="M180 548 H420" />
+          <path d="M192 540 L178 548 L192 556 M408 540 L422 548 L408 556" />
+          <path d="M358 202 L324 226" />
+          <path d="M428 292 L398 326" />
+          <path d="M428 440 L352 410" />
+        </g>
+        <g class="mk-t-marker" font-size="22">
+          <text x="362" y="198">LOOP</text>
+          <text x="404" y="284">RAISED RIM</text>
+          <text x="404" y="468">CHIP SPACE</text>
+        </g>
+      </g>
+
+      {/* 2. printer bed (behind the keychain) */}
+      <g class="mk-bed" style={show(k === 1)}>
+        <rect x="140" y="526" width="320" height="18" rx="9" fill="var(--navy)" />
+        <rect x="140" y="517" width="320" height="18" rx="9" fill="var(--white)" stroke="var(--navy)" stroke-width="4" />
+      </g>
+
+      {/* the keychain itself */}
+      <g class="mk-kc" transform={k === 3 ? 'matrix(0.84 0 0 0.84 -16 89.6)' : undefined}>
+        <g class="mk-swing">
+          <g class="mk-ringpart mk-ring" style={show(k === 3)}>
+            <circle cx="300" cy="58" r="46" fill="none" stroke="var(--navy)" stroke-width="19" />
+            <circle cx="300" cy="58" r="46" fill="none" stroke="var(--mk-metal)" stroke-width="11" />
+            <path d="M262 34 A46 46 0 0 1 300 12" fill="none" stroke="var(--mk-metal-hi)" stroke-width="4" stroke-linecap="round" />
+            <path d="M268 92 A46 46 0 0 0 326 96" fill="none" stroke="var(--mk-metal-lo)" stroke-width="4" stroke-linecap="round" />
+            <ellipse cx="300" cy="122" rx="11" ry="19" fill="none" stroke="var(--navy)" stroke-width="13" />
+            <ellipse cx="300" cy="122" rx="11" ry="19" fill="none" stroke="var(--mk-metal)" stroke-width="6" />
+            <rect x="293.5" y="134" width="13" height="38" rx="6.5" fill="var(--mk-metal)" stroke="var(--navy)" stroke-width="3.5" />
+            <ellipse cx="300" cy="184" rx="11" ry="19" fill="none" stroke="var(--navy)" stroke-width="13" />
+            <ellipse cx="300" cy="184" rx="11" ry="19" fill="none" stroke="var(--mk-metal)" stroke-width="6" />
+          </g>
+
+          <g class="mk-disc">
+            <g class="mk-squash">
+              <g class="mk-front" style={show(k === 1 || k === 3)}>
+                <g clip-path={`url(#${uid}-build)`}>
+                  <circle cx="300" cy="246" r="25" fill="var(--navy)" />
+                  <circle cx={C.x} cy={C.y + 12} r={C.r} fill="var(--navy)" />
+                  <circle cx="300" cy="236" r="26" fill="var(--white)" stroke="var(--navy)" stroke-width="5" />
+                  <circle cx={C.x} cy={C.y} r={C.r} fill="var(--white)" stroke="var(--navy)" stroke-width="5" />
+                  <path d="M281 252 Q300 242 319 252 L319 262 L281 262 Z" fill="var(--white)" />
+                  <g class="mk-layers" clip-path={`url(#${uid}-shape)`} style={k === 0 ? undefined : 'opacity:0.45'}>
+                    <path d={layerYs.map((y) => `M166 ${y} H434`).join(' ')} stroke="var(--sky)" stroke-width="2.5" />
+                  </g>
+                  <circle cx="300" cy="234" r="10" fill="var(--sky)" stroke="var(--navy)" stroke-width="4" />
+                  <circle cx={C.x} cy={C.y} r="108" fill="none" stroke="var(--sky)" stroke-width="7" />
+                  <path d="M212 314 A107 107 0 0 1 268 272" fill="none" stroke="var(--white)" stroke-width="7" stroke-linecap="round" />
+                  <path d="M198 350 A106 106 0 0 1 234 292" fill="none" stroke="var(--white)" stroke-width="10" stroke-linecap="round" opacity="0.9" />
+                </g>
+                <g class="mk-face" fill="none" stroke="var(--blue)" stroke-width="21" stroke-linecap="round">
+                  {waves.map((d) => (
+                    <path d={d} />
+                  ))}
+                </g>
+              </g>
+
+              <g class="mk-back" style={show(k === 2)}>
+                <circle cx="300" cy="246" r="25" fill="var(--navy)" />
+                <circle cx={C.x} cy={C.y + 12} r={C.r} fill="var(--navy)" />
+                <circle cx="300" cy="236" r="26" fill="var(--white)" stroke="var(--navy)" stroke-width="5" />
+                <circle cx={C.x} cy={C.y} r={C.r} fill="var(--white)" stroke="var(--navy)" stroke-width="5" />
+                <path d="M281 252 Q300 242 319 252 L319 262 L281 262 Z" fill="var(--white)" />
+                <circle cx="300" cy="234" r="10" fill="var(--sky)" stroke="var(--navy)" stroke-width="4" />
+                <rect x="254" y="328" width="92" height="92" rx="14" fill="var(--sky)" stroke="var(--navy)" stroke-width="4" />
+                <path d="M262 412 V346 Q262 336 272 336 H338" fill="none" stroke="var(--blue-soft)" stroke-width="6" stroke-linecap="round" />
+                <g class="mk-chip">
+                  <rect x="266" y="345" width="72" height="72" rx="10" fill="var(--navy)" />
+                  <rect x="264" y="338" width="72" height="72" rx="10" fill="var(--white)" stroke="var(--navy)" stroke-width="4" />
+                  <path d={coil} transform="translate(0 0)" fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+                  <rect x="292" y="368" width="16" height="12" rx="2.5" fill="var(--navy)" />
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <g class="mk-ringpart mk-ring2" style={show(k === 3)}>
+            <rect x="293.5" y="196" width="13" height="40" rx="6.5" fill="var(--mk-metal)" stroke="var(--navy)" stroke-width="3.5" />
+          </g>
+        </g>
+      </g>
+
+      {/* 2. printer gantry */}
+      <g class="mk-rail" transform={`translate(0 ${park.y - 74})`} style={show(k === 1)}>
+        <rect x="44" y="-9" width="436" height="18" rx="9" fill="var(--blue-soft)" stroke="var(--navy)" stroke-width="4" />
+        <rect x="26" y="-21" width="34" height="42" rx="9" fill="var(--navy)" />
+        <rect x="464" y="-21" width="34" height="42" rx="9" fill="var(--navy)" />
+      </g>
+      <g class="mk-fil" fill="none" stroke-linecap="round" style={show(k === 1)}>
+        <path d={filD(park.x, park.y)} stroke="var(--navy)" stroke-width="10" />
+        <path d={filD(park.x, park.y)} stroke="var(--white)" stroke-width="4.5" />
+      </g>
+      <g class="mk-head" transform={`translate(${park.x} ${park.y})`} style={show(k === 1)}>
+        <path d="M-12 -24 L12 -24 L5 -3 L-5 -3 Z" fill="var(--navy)" stroke="var(--navy)" stroke-width="3" stroke-linejoin="round" />
+        <rect x="-22" y="-46" width="44" height="24" rx="5" fill="var(--white)" stroke="var(--navy)" stroke-width="4" />
+        <rect x="-44" y="-104" width="88" height="60" rx="14" fill="var(--blue)" stroke="var(--navy)" stroke-width="4" />
+        <path d="M-34 -92 Q-34 -96 -30 -96 H-14" fill="none" stroke="var(--blue-soft)" stroke-width="4" stroke-linecap="round" />
+        <circle cx="10" cy="-74" r="16" fill="var(--white)" stroke="var(--navy)" stroke-width="4" />
+        <path d="M2 -74 H18 M10 -82 V-66" stroke="var(--navy)" stroke-width="3" stroke-linecap="round" />
+      </g>
+      <g class="mk-spool" transform="translate(548 64)" style={show(k === 1)}>
+        <circle r="40" fill="var(--blue-soft)" stroke="var(--navy)" stroke-width="4" />
+        <circle r="30" fill="var(--white)" stroke="var(--navy)" stroke-width="3" />
+        <circle r="23" fill="none" stroke="var(--sky)" stroke-width="2.5" />
+        <circle r="16" fill="none" stroke="var(--sky)" stroke-width="2.5" />
+        <circle r="9" fill="var(--navy)" />
+        <circle cy="-35" r="4" fill="var(--white)" stroke="var(--navy)" stroke-width="2.5" />
+        <circle cy="35" r="4" fill="var(--white)" stroke="var(--navy)" stroke-width="2.5" />
+      </g>
+
+      {/* 3. "no battery" note */}
+      <g class="mk-note" style={show(k === 2)}>
+        <g fill="none" stroke="var(--navy)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+          <path class="mk-note__draw" d="M447 96 H495 Q500 96 500 101 V119 Q500 124 495 124 H447 Q442 124 442 119 V101 Q442 96 447 96 Z" />
+          <path class="mk-note__draw" d="M504 104 V116" stroke-width="6" />
+          <path class="mk-note__draw" d="M430 132 L512 86" stroke="var(--blue)" stroke-width="6" />
+        </g>
+        <g clip-path={`url(#${uid}-note)`} class="mk-t-marker" font-size="30">
+          <text x="470" y="170" text-anchor="middle">NO</text>
+          <text x="470" y="204" text-anchor="middle">BATTERY!</text>
+        </g>
+        <path class="mk-note__arrow" d="M446 218 C436 262 404 292 358 314 M362 294 L356 316 L378 322" fill="none" stroke="var(--navy)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+
+      {/* 4. phone + tap */}
+      <g class="mk-pulse" fill="none" stroke="var(--blue)" stroke-width="7" stroke-linecap="round" style={show(k === 3)}>
+        {pulses.map((d) => (
+          <path d={d} />
+        ))}
+      </g>
+      <g class="mk-phone" transform="translate(466 384) rotate(-14)" style={show(k === 3)}>
+        <rect x="-58" y="-108" width="128" height="232" rx="24" fill="var(--navy)" />
+        <rect x="-64" y="-116" width="128" height="232" rx="24" fill="var(--white)" stroke="var(--navy)" stroke-width="5" />
+        <rect x="-52" y="-96" width="104" height="190" rx="12" fill="var(--sky)" stroke="var(--navy)" stroke-width="3" />
+        <rect x="-16" y="-108" width="32" height="6" rx="3" fill="var(--navy)" />
+        <circle class="mk-tick" cx="0" cy="-22" r="32" fill="var(--blue)" stroke="var(--navy)" stroke-width="4" />
+        <path class="mk-tick__mark" d="M-14 -21 L-4 -10 L15 -33" fill="none" stroke="var(--white)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+        <g class="mk-screen">
+          <text class="mk-t-bubble" x="0" y="40" text-anchor="middle" font-size="20">It works!</text>
+          <rect x="-30" y="56" width="60" height="8" rx="4" fill="var(--blue-soft)" />
+          <rect x="-20" y="72" width="40" height="8" rx="4" fill="var(--blue-soft)" />
+        </g>
+        <g class="mk-sparkg" fill="var(--pop)" stroke="var(--navy)" stroke-width="3" stroke-linejoin="round">
+          {rays.map((d) => (
+            <path class="mk-spark" d={d} />
+          ))}
+        </g>
+      </g>
+
+      {/* the designer's cursor */}
+      <g class="mk-cursor" transform="translate(470 496)" style={show(k === 0)}>
+        <path d="M0 0 L0 34 L9 26 L16 41 L23 38 L16 23 L28 23 Z" fill="var(--white)" stroke="var(--navy)" stroke-width="3.5" stroke-linejoin="round" />
+      </g>
+    </svg>
+  ) : (
+    <section id="making" class="section world-cloud making" aria-labelledby="making-title">
+      <div class="wrap mk-layout">
+        <header class="mk-intro">
+          <h2 id="making-title" class="title">How we make it</h2>
+          <p class="lede mk-lede">Designed, printed and programmed by us, one keychain at a time.</p>
+        </header>
+
+        <ol class="mk-steps" role="list">
+          {making.map((s, i) => (
+            <li class="mk-step" data-mk-step={i}>
+              <div class="mk-panel mk-step__scene" aria-hidden="true">
+                <Astro.self scene={{ id: `mk${i}`, k: i }} />
+              </div>
+              <div class="mk-step__copy">
+                <div class="mk-step__head">
+                  <span class="mk-step__num" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <h3 class="mk-step__title">{s.title}</h3>
+                </div>
+                <p class="mk-step__text">{s.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div class="mk-stagecol">
+          <div class="mk-sticky">
+            <div class="mk-dots" aria-hidden="true" />
+            <div class="mk-panel mk-panel--big" aria-hidden="true" data-mk-stage>
+              <Astro.self scene={{ id: 'mkbig', k: 3, big: true }} />
+            </div>
+            <div class="mk-chain" role="group" aria-label="Jump to a stage" hidden data-mk-chain>
+              {making.map((s, i) => (
+                <>
+                  {i > 0 && (
+                    <span class="mk-chain__bar" aria-hidden="true">
+                      <i />
+                    </span>
+                  )}
+                  <button type="button" class="mk-chain__link" data-mk-go={i} aria-label={`Stage ${i + 1}: ${s.title}`}>
+                    <svg viewBox="0 0 64 44" aria-hidden="true">
+                      <ellipse cx="32" cy="22" rx="25" ry="15" fill="var(--white)" stroke="var(--navy)" stroke-width="11" />
+                      <ellipse cx="32" cy="22" rx="25" ry="15" fill="none" stroke="var(--white)" stroke-width="4.5" />
+                      <ellipse class="mk-chain__fill" cx="32" cy="22" rx="25" ry="15" fill="none" stroke="var(--blue)" stroke-width="4.5" pathLength="100" />
+                    </svg>
+                    <span class="mk-chain__n" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                  </button>
+                </>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import '../../scripts/sections/making';
+</script>
+
+<style>
+  /* ---------- the drawn scene ---------- */
+  .mk-svg {
+    --mk-metal: oklch(0.86 0.025 260);
+    --mk-metal-hi: oklch(0.98 0.005 260);
+    --mk-metal-lo: oklch(0.7 0.04 260);
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .mk-t-marker {
+    font-family: var(--font-marker);
+    font-weight: 800;
+    font-variation-settings:
+      'BNCE' 20,
+      'INFM' 60;
+    letter-spacing: 1.2px;
+    fill: var(--navy);
+  }
+  .mk-t-bubble {
+    font-family: var(--font-bubble);
+    fill: var(--navy);
+  }
+
+  .mk-panel {
+    position: relative;
+    aspect-ratio: 1;
+    background: var(--sky);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-l);
+    box-shadow: var(--drop-side);
+    overflow: hidden;
+  }
+
+  /* ---------- layout: phones, tablets, reduced motion (the default) ---------- */
+  .making {
+    --mk-gap: clamp(28px, 5vw, 64px);
+  }
+  .mk-intro {
+    display: grid;
+    gap: 14px;
+    max-width: 34rem;
+  }
+  .mk-lede {
+    color: var(--fg-soft);
+  }
+  .mk-steps {
+    display: grid;
+    gap: clamp(52px, 9vw, 88px);
+    margin-top: clamp(40px, 7vw, 64px);
+  }
+  .mk-step {
+    display: grid;
+    gap: 24px;
+    align-items: center;
+  }
+  .mk-step__scene {
+    width: min(100%, 440px);
+    justify-self: center;
+  }
+  .mk-step__head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+  .mk-step__num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    padding-top: 2px;
+    font-family: var(--font-bubble);
+    font-size: 1.55rem;
+    line-height: 1;
+    color: var(--white);
+    background: var(--blue);
+    border: var(--line) solid var(--navy);
+    border-radius: 50%;
+    box-shadow: 0 4px 0 var(--navy);
+    rotate: -6deg;
+    transition:
+      background-color 0.25s,
+      color 0.25s,
+      scale 0.45s var(--ease-pop),
+      rotate 0.45s var(--ease-pop);
+  }
+  .mk-step__title {
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    font-size: var(--step-2);
+    line-height: 1.05;
+    color: var(--navy);
+  }
+  .mk-step__text {
+    max-width: 42ch;
+    color: var(--fg-soft);
+    text-wrap: pretty;
+  }
+  .mk-stagecol {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .mk-step {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+      gap: var(--mk-gap);
+    }
+    .mk-step:nth-child(even) .mk-step__scene {
+      order: 2;
+    }
+  }
+
+  /* ---------- layout: desktop scrollytelling ---------- */
+  @media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .making {
+      --mk-panel: clamp(380px, min(44vw, 100vh - 240px), 580px);
+      --mk-top: max(100px, calc(80px + (100vh - 80px - var(--mk-panel)) / 2 - 18px));
+    }
+    .mk-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--mk-panel);
+      grid-template-areas:
+        'intro stage'
+        'steps stage';
+      grid-template-rows: auto 1fr;
+      column-gap: clamp(40px, 6vw, 96px);
+    }
+    .mk-intro {
+      grid-area: intro;
+    }
+    .mk-steps {
+      grid-area: steps;
+      gap: 0;
+      margin-top: 0;
+      padding-bottom: 8vh;
+    }
+    .mk-step {
+      display: flex;
+      min-height: 74vh;
+    }
+    .mk-step__scene {
+      display: none;
+    }
+    .mk-step__copy {
+      width: 100%;
+      padding: clamp(22px, 2.4vw, 32px) clamp(22px, 2.6vw, 36px);
+      border: var(--line) solid transparent;
+      border-radius: var(--r-m);
+      transition:
+        background-color 0.3s,
+        border-color 0.3s,
+        box-shadow 0.35s var(--ease-pop),
+        translate 0.45s var(--ease-pop);
+    }
+    .mk-step__num {
+      color: var(--navy);
+      background: var(--white);
+    }
+    .mk-step.is-active .mk-step__copy {
+      background: var(--white);
+      border-color: var(--navy);
+      box-shadow: var(--drop-side);
+      translate: 10px 0;
+    }
+    .mk-step.is-active .mk-step__num {
+      color: var(--white);
+      background: var(--blue);
+      scale: 1.12;
+      rotate: -10deg;
+    }
+    .mk-step.is-active .mk-step__text {
+      color: var(--navy);
+    }
+
+    .mk-stagecol {
+      grid-area: stage;
+      display: block;
+    }
+    .mk-sticky {
+      position: sticky;
+      top: var(--mk-top);
+      padding-bottom: 40px;
+    }
+    .mk-panel--big {
+      width: var(--mk-panel);
+    }
+    .mk-dots {
+      position: absolute;
+      inset: 44px -30px -6px 44px;
+      z-index: -1;
+      border-radius: var(--r-l);
+      color: var(--blue-soft);
+      background-image: radial-gradient(currentColor 2.2px, transparent 2.5px);
+      background-size: 12px 12px;
+      mask-image: radial-gradient(circle at 100% 100%, black 20%, transparent 70%);
+    }
+
+    /* progress: four chain links that fill */
+    .mk-chain {
+      position: absolute;
+      left: 50%;
+      bottom: 40px;
+      translate: -50% 50%;
+      display: flex;
+      align-items: center;
+    }
+    .mk-chain[hidden] {
+      display: none;
+    }
+    .mk-chain__link {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 48px;
+      border-radius: var(--r-pill);
+      transition: scale 0.4s var(--ease-pop);
+    }
+    .mk-chain__link svg {
+      position: absolute;
+      inset: 2px 0;
+      width: 100%;
+      height: calc(100% - 4px);
+      overflow: visible;
+    }
+    .mk-chain__fill {
+      stroke-dasharray: 0 100;
+    }
+    .mk-chain__n {
+      position: relative;
+      font-family: var(--font-bubble);
+      font-size: 1rem;
+      line-height: 1;
+      padding-top: 2px;
+      color: var(--navy);
+    }
+    .mk-chain__link:hover {
+      scale: 1.08;
+    }
+    .mk-chain__link[aria-current='step'] {
+      scale: 1.14;
+    }
+    .mk-chain__link[aria-current='step'] .mk-chain__n {
+      color: var(--blue);
+    }
+    .mk-chain__bar {
+      position: relative;
+      z-index: 1;
+      width: 26px;
+      height: 14px;
+      margin-inline: -9px;
+      background: var(--white);
+      border: var(--line) solid var(--navy);
+      border-radius: var(--r-pill);
+      overflow: hidden;
+    }
+    .mk-chain__bar i {
+      position: absolute;
+      inset: 0;
+      background: var(--blue);
+      transform-origin: 0 50%;
+      scale: 0 1;
+      transition: scale 0.25s var(--ease-out);
+    }
+    .mk-chain__bar.is-on i {
+      scale: 1 1;
+    }
+  }
+</style>

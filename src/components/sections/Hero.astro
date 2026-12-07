@@ -1,0 +1,570 @@
+---
+/**
+ * HERO: the top half of the poster, alive.
+ *
+ * Sunburst world, the big sky panel with the wordmark breaking out over its
+ * top-left edge, marker captions, and the star: two keychains hanging from one
+ * peg with spring-damped pendulum physics (see scripts/sections/hero.ts).
+ *
+ * Everything is visible and laid out with JS off. JS only adds motion:
+ *   load timeline, pendulum sim, drag/flick, tap squish, soap bubbles.
+ */
+import Wordmark from '../Wordmark.astro';
+import Keychain from '../Keychain.astro';
+import Doodle from '../Doodle.astro';
+import { brand, pitch } from '../../data/site';
+
+const [tagA, tagB] = brand.tagline.split(/(?<=\.)\s+/);
+
+// Soap bubbles: x / y in % of the hero, size in px. Static spots with JS off.
+const bubbles = [
+  { x: 4, y: 30, s: 46 },
+  { x: 11, y: 82, s: 24 },
+  { x: 30, y: 12, s: 18 },
+  { x: 47, y: 88, s: 34 },
+  { x: 63, y: 8, s: 26 },
+  { x: 78, y: 70, s: 54 },
+  { x: 92, y: 22, s: 30 },
+  { x: 96, y: 58, s: 20 },
+];
+---
+
+<section id="top" class="section world-burst hero" data-hero>
+  <div class="sunburst" aria-hidden="true"></div>
+
+  <div class="hero-bubbles" aria-hidden="true">
+    {
+      bubbles.map((b) => (
+        <span class="bubble hero-bubble" style={`left:${b.x}%;top:${b.y}%;width:${b.s}px`} data-hero-bubble />
+      ))
+    }
+  </div>
+
+  <div class="wrap hero-wrap">
+    <div class="hero-panel" data-hero-panel>
+      <div class="hero-wm" data-hero-wm>
+        <Wordmark as="h1" halo class="hero-wordmark" />
+      </div>
+
+      <div class="hero-stage" data-hero-stage>
+        <div class="hero-hang" data-hero-hang>
+          <Doodle name="sparks" class="hero-shout" weight={6} data-hero-ink />
+          <button class="hero-kc hero-kc--back" type="button" aria-label="Tap the keychain with the tap waves" data-hero-kc="back">
+            <Keychain face="nfc" />
+          </button>
+          <button class="hero-kc hero-kc--front" type="button" aria-label="Tap the Quick Link logo keychain" data-hero-kc="front">
+            <Keychain face="logo" />
+          </button>
+          <span class="hero-peg" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="hero-caps">
+      <p class="hero-cap hero-cap--one marker" data-hero-cap>
+        <span>Personalised</span>
+        <span>keychain</span>
+        <Doodle name="zap" class="hero-zap" weight={4.5} data-hero-ink />
+      </p>
+
+      <p class="hero-cap hero-cap--two marker" data-hero-cap>
+        <span class="hero-cap__big">Programmed</span>
+        <span class="hero-cap__small">for your needs</span>
+      </p>
+
+      <p class="hero-cap hero-cap--three marker" data-hero-cap>
+        <span>{tagA}</span>
+        <span>{tagB}</span>
+        <Doodle name="swoosh" class="hero-swoosh" weight={5} data-hero-ink />
+      </p>
+      </div>
+
+      <div class="hero-copy">
+        <p class="lede hero-lede" data-hero-lede>{pitch.hook}</p>
+        <div class="hero-ctas" data-hero-ctas>
+          <a class="btn btn--pop btn--l" href="/#buy">Get yours</a>
+          <a class="btn btn--white" href="/#uses">See what it does</a>
+        </div>
+      </div>
+    </div>
+
+    <a class="hero-cue" href="/#what" data-hero-cue>
+      <span class="sr-only">Scroll down to find out more</span>
+      <svg viewBox="0 0 40 48" aria-hidden="true">
+        <path d="M20 6 C19 18 21 28 20 38" />
+        <path d="M9 28 L20 40 L31 27" />
+      </svg>
+    </a>
+  </div>
+</section>
+
+<script>
+  import { initHero } from '../../scripts/sections/hero';
+  initHero();
+</script>
+
+<style>
+  .hero {
+    --burst-y: 42%;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: clamp(118px, 15vh, 170px);
+    padding-bottom: 210px;
+    overflow: clip;
+  }
+  .hero-wrap {
+    position: relative;
+    width: min(100% - var(--gutter) * 2, 1320px);
+  }
+
+  /* ---------- The poster panel ---------- */
+  .hero-panel {
+    --pad: clamp(18px, 3.4vw, 52px);
+    --wm-size: clamp(5rem, 10.4vw, 10.6rem);
+    --kc-w: clamp(180px, 17.5vw, 260px);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.78fr);
+    grid-template-areas:
+      'wm    stage caps'
+      'copy  stage caps';
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(16px, 2vw, 32px);
+    padding: var(--pad);
+    padding-top: 0;
+    background: var(--sky);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-xl);
+    box-shadow: 0 10px 0 var(--navy);
+    /* the wordmark breaks out above the top edge */
+    margin-top: calc(var(--wm-size) * 0.5);
+  }
+
+  .hero-wm {
+    grid-area: wm;
+    position: relative;
+    z-index: 3;
+    margin-top: calc(var(--wm-size) * -0.5);
+    margin-left: calc(var(--pad) * -0.35);
+    padding-bottom: clamp(24px, 2.6vw, 40px);
+  }
+  .hero-wordmark {
+    font-size: var(--wm-size);
+  }
+
+  /* ---------- Captions ---------- */
+  .hero-caps {
+    grid-area: caps;
+    display: grid;
+    grid-template-areas: 'one' 'two' 'three';
+    align-content: space-evenly;
+    gap: clamp(28px, 4vh, 56px);
+    padding-block: clamp(24px, 3vw, 48px) clamp(8px, 2vw, 32px);
+    position: relative;
+    z-index: 2;
+  }
+  .hero-cap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    color: var(--navy);
+    z-index: 2;
+  }
+  .hero-cap--one {
+    grid-area: one;
+    justify-self: start;
+    font-size: clamp(1.3rem, 0.6rem + 1.4vw, 2.1rem);
+    line-height: 1.05;
+    letter-spacing: 0.08em;
+    rotate: -2deg;
+  }
+  .hero-zap {
+    position: absolute;
+    width: 1.9em;
+    right: -0.9em;
+    top: 1.15em;
+    color: var(--navy);
+    rotate: 8deg;
+  }
+  .hero-zap :global(path) {
+    fill: var(--blue-soft);
+  }
+  .hero-cap--two {
+    grid-area: two;
+    padding-left: 0.2em;
+  }
+  .hero-cap__big {
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-size: var(--step-2);
+    line-height: 1;
+    color: var(--blue);
+    -webkit-text-stroke: 0.03em var(--navy);
+    paint-order: stroke fill;
+  }
+  .hero-cap__small {
+    font-size: var(--step--1);
+    margin-top: 0.35em;
+    padding-left: 1.6em;
+    letter-spacing: 0.1em;
+  }
+  .hero-cap--three {
+    grid-area: three;
+    font-size: clamp(1.15rem, 0.45rem + 1.15vw, 1.6rem);
+    font-weight: 900;
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    padding-left: 1.2em;
+    padding-bottom: 1.1em;
+  }
+  .hero-cap--three span + span {
+    padding-left: 0.8em;
+  }
+  .hero-swoosh {
+    position: absolute;
+    left: 2.6em;
+    bottom: -0.1em;
+    width: 6.4em;
+    color: var(--navy);
+  }
+
+  /* ---------- Copy ---------- */
+  .hero-copy {
+    grid-area: copy;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(20px, 2.4vw, 32px);
+    padding-bottom: clamp(8px, 1vw, 16px);
+  }
+  .hero-lede {
+    color: var(--navy);
+    max-width: 30ch;
+  }
+  .hero-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .hero-ctas .btn--l {
+    padding-inline: 1.35em;
+  }
+
+  /* ---------- The keychains ---------- */
+  .hero-stage {
+    grid-area: stage;
+    position: relative;
+    min-height: calc(var(--kc-w) * 1.78);
+    z-index: 2;
+  }
+  .hero-hang {
+    position: absolute;
+    left: 50%;
+    top: clamp(22px, 3vw, 44px);
+    width: 0;
+    height: 0;
+  }
+  .hero-kc {
+    position: absolute;
+    /* pivot (150,18 in a 300x540 viewBox) sits exactly on the peg */
+    left: calc(var(--kc-w) * -0.5);
+    top: calc(var(--kc-w) * -0.06);
+    width: var(--kc-w);
+    pointer-events: none;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    border-radius: 50%;
+  }
+  .hero-kc :global(.kc__disc),
+  .hero-kc :global(.kc__chain),
+  .hero-kc :global(.kc__ring) {
+    pointer-events: auto;
+    cursor: grab;
+  }
+  .hero-kc:focus-visible {
+    outline: none;
+  }
+  .hero-kc:focus-visible :global(.kc__disc) {
+    outline: none;
+  }
+  .hero-kc:focus-visible::after {
+    /* a ring round the disc that swings with it (pivot = the peg) */
+    content: '';
+    position: absolute;
+    left: calc(var(--kc-w) * 0.02);
+    top: calc(var(--kc-w) * 0.773);
+    width: calc(var(--kc-w) * 0.96);
+    height: calc(var(--kc-w) * 0.96);
+    border: 4px solid var(--pop);
+    outline: 3px solid var(--navy);
+    border-radius: 50%;
+    rotate: var(--focus-rot, 0deg);
+    transform-origin: 50% calc(var(--kc-w) * -0.713);
+    pointer-events: none;
+  }
+  :global(html.hero-grabbing),
+  :global(html.hero-grabbing) .hero-kc :global(*) {
+    cursor: grabbing !important;
+  }
+  .hero-kc--back {
+    z-index: 1;
+    --focus-rot: 20deg;
+  }
+  .hero-kc--front {
+    z-index: 2;
+    --focus-rot: -11deg;
+  }
+  /* resting splay with JS off (and under reduced motion) */
+  .hero-kc--back :global(.kc__swing) {
+    transform: rotate(20deg);
+  }
+  .hero-kc--front :global(.kc__swing) {
+    transform: rotate(-11deg);
+  }
+  .hero-peg {
+    position: absolute;
+    left: -11px;
+    top: -9px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, var(--white) 0 18%, var(--blue) 22%);
+    border: var(--line) solid var(--navy);
+    box-shadow: 0 3px 0 var(--navy);
+    z-index: 3;
+    pointer-events: none;
+  }
+  .hero-shout {
+    position: absolute;
+    width: 54px;
+    left: 18px;
+    top: -58px;
+    rotate: 24deg;
+    color: var(--navy);
+    pointer-events: none;
+  }
+
+  /* ---------- Bubbles ---------- */
+  /* bubbles float over the panel but behind its words and keychains */
+  .hero-bubbles {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .hero-bubble {
+    position: absolute;
+    border-color: oklch(1 0 0 / 0.75);
+    outline: 1.5px solid oklch(0.306 0.123 263.4 / 0.35);
+    will-change: transform;
+  }
+
+  /* ---------- Scroll cue ---------- */
+  .hero-cue {
+    position: absolute;
+    left: 50%;
+    bottom: -92px;
+    translate: -50% 0;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    color: var(--navy);
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: 50%;
+    box-shadow: 0 4px 0 var(--navy);
+    z-index: 2;
+    transition:
+      scale 0.35s var(--ease-spring),
+      box-shadow 0.18s;
+  }
+  .hero-cue:hover {
+    scale: 1.08;
+  }
+  .hero-cue svg {
+    width: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: hero-cue-bob 1.6s var(--ease-out) infinite;
+  }
+  @keyframes hero-cue-bob {
+    0%,
+    100% {
+      translate: 0 -3px;
+    }
+    45% {
+      translate: 0 4px;
+    }
+  }
+
+  /* ---------- Small laptop: captions move to a row along the bottom ---------- */
+  @media (max-width: 1200px) and (min-width: 901px) {
+    .hero-panel {
+      --kc-w: clamp(180px, 21vw, 240px);
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      grid-template-areas:
+        'wm    stage'
+        'copy  stage'
+        'caps  caps';
+      grid-template-rows: auto 1fr auto;
+    }
+    .hero-caps {
+      grid-template-areas: 'one two three';
+      grid-template-columns: auto auto auto;
+      justify-content: space-between;
+      align-items: start;
+      padding-block: clamp(20px, 3vw, 36px) 4px;
+    }
+    .hero-cap--one {
+      padding-right: 1.2em;
+    }
+  }
+
+  /* ---------- Tablet ---------- */
+  @media (max-width: 900px) {
+    .hero-panel {
+      --wm-size: clamp(4.6rem, 15vw, 8rem);
+      --kc-w: clamp(160px, 26vw, 230px);
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
+      grid-template-areas:
+        'wm    wm'
+        'stage caps'
+        'copy  copy';
+    }
+    .hero-wm {
+      padding-bottom: 8px;
+    }
+    .hero-caps {
+      padding-block: 8px;
+      align-content: center;
+      gap: clamp(26px, 5vw, 44px);
+    }
+    .hero-cap--one {
+      font-size: clamp(1.25rem, 3.4vw, 1.75rem);
+    }
+    .hero-cap__big {
+      font-size: clamp(1.5rem, 4.4vw, 2.3rem);
+    }
+    .hero-cap--three {
+      font-size: clamp(1.1rem, 2.9vw, 1.5rem);
+    }
+    .hero-copy {
+      margin-top: clamp(16px, 3vw, 32px);
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .hero-lede {
+      max-width: 34ch;
+    }
+  }
+
+  /* ---------- Phone ---------- */
+  @media (max-width: 640px) {
+    .hero {
+      min-height: auto;
+      padding-top: 104px;
+      padding-bottom: 150px;
+    }
+    .hero-panel {
+      --wm-size: clamp(3.9rem, 21.5vw, 6rem);
+      --kc-w: clamp(150px, 46vw, 230px);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'wm'
+        'stage'
+        'caps'
+        'copy';
+      border-radius: var(--r-l);
+    }
+    .hero-wm {
+      margin-left: calc(var(--pad) * -0.25);
+      padding-bottom: 0;
+    }
+    .hero-stage {
+      min-height: calc(var(--kc-w) * 1.72 + 12px);
+    }
+    .hero-hang {
+      top: 30px;
+    }
+    .hero-caps {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      padding-block: 6px 0;
+    }
+    .hero-cap--one {
+      font-size: var(--step-1);
+      padding-left: 0.2em;
+    }
+    .hero-zap {
+      width: 1.6em;
+      right: -1.9em;
+      top: 0.55em;
+    }
+    .hero-cap--two {
+      justify-self: end;
+      align-items: flex-end;
+      padding: 0 0.3em 0 0;
+      rotate: -2deg;
+    }
+    .hero-cap__small {
+      padding-left: 0;
+    }
+    .hero-cap--three {
+      padding-left: 0;
+      justify-self: center;
+      text-align: center;
+      align-items: center;
+    }
+    .hero-cap--three span + span {
+      padding-left: 0;
+    }
+    .hero-swoosh {
+      left: 50%;
+      translate: -42% 0;
+    }
+    .hero-copy {
+      margin-top: 26px;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .hero-ctas .btn {
+      flex: 1 1 auto;
+    }
+    .hero-cue {
+      display: none;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .hero-panel {
+      --pad: 16px;
+    }
+    .hero-cap--one {
+      font-size: 1.12rem;
+    }
+    .hero-cap__big {
+      font-size: 1.4rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-cue svg {
+      animation: none;
+    }
+  }
+</style>

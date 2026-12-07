@@ -1,0 +1,1320 @@
+---
+/**
+ * BUY + ORDERS: the keychain builder and order form.
+ *
+ * Everything comes from src/data/site.ts (shop, uses, contact, brand).
+ * No backend: "Send order" opens the visitor's email app with a mailto: link
+ * to contact.email; "Copy order" puts the same text on the clipboard.
+ *
+ *   <Buy />                         normal use
+ *   <Buy colours={[...]} idPrefix="t-" />   override shop.colours (dev preview of the picker)
+ *
+ * The colour picker only appears when there is more than one colour.
+ * Behaviour lives in src/scripts/sections/buy.ts and reads the JSON in data-config.
+ */
+import Keychain from '../Keychain.astro';
+import Burst from '../Burst.astro';
+import Doodle from '../Doodle.astro';
+import { shop, uses, contact, brand } from '../../data/site';
+
+interface Props {
+  colours?: typeof shop.colours;
+  /** Only for rendering a second copy on a dev page: prefixes every id. */
+  idPrefix?: string;
+}
+const { colours = shop.colours, idPrefix = '' } = Astro.props;
+const uid = (s: string) => `${idPrefix}${s}`;
+
+const faceOf = (id: string): 'logo' | 'nfc' => (id === 'nfc' ? 'nfc' : 'logo');
+const money = (n: number) => shop.currency + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const firstDesign = shop.designs[0];
+const firstColour = colours[0];
+const showColours = colours.length > 1;
+const groups = [
+  { id: 'personal', label: 'Personal', items: uses.filter((u) => u.group === 'personal') },
+  { id: 'business', label: 'Business', items: uses.filter((u) => u.group === 'business') },
+];
+
+const insta = contact.instagram.trim();
+const instaHref = insta ? (insta.startsWith('http') ? insta : `https://www.instagram.com/${insta.replace(/^@/, '')}`) : '';
+const instaLabel = insta ? (insta.startsWith('http') ? 'Instagram' : `@${insta.replace(/^@/, '')}`) : '';
+
+const config = {
+  brand: brand.name,
+  currency: shop.currency,
+  price: shop.price,
+  max: shop.maxQuantity,
+  designs: shop.designs,
+  colours,
+  uses: uses.map(({ id, label, need }) => ({ id, label, need })),
+  email: contact.email,
+};
+
+const initialSummary = `1 × ${brand.name}, ${firstDesign.label}${showColours ? `, ${firstColour.label}` : ''} · ${money(shop.price)}`;
+
+/* Poster-style icons for the seven uses (navy rounded strokes). Unknown ids get a star. */
+const icons: Record<string, string> = {
+  emergency:
+    '<path d="M16 27C6.5 20.5 3.5 14.5 5.2 10 7 5.3 13.2 5 16 10.2 18.8 5 25 5.3 26.8 10 28.5 14.5 25.5 20.5 16 27Z"/><path d="M7.5 15.5h4l2-4 3 7.5 2-4.5h5.5"/>',
+  lost: '<rect x="4.5" y="11" width="23" height="15.5" rx="3.5"/><path d="M12 11V8.2C12 7 12.9 6 14.2 6h3.6C19.1 6 20 7 20 8.2V11"/><path d="M4.8 17.5h22.4"/>',
+  music: '<path d="M12 23.5V8.5L25 5.5v15"/><circle cx="8.6" cy="23.5" r="3.4"/><circle cx="21.6" cy="20.5" r="3.4"/>',
+  linktree:
+    '<rect x="2.5" y="17" width="18" height="8.5" rx="4.25" transform="rotate(-45 11.5 21.25)"/><rect x="11.5" y="6.5" width="18" height="8.5" rx="4.25" transform="rotate(-45 20.5 10.75)"/>',
+  socials: '<rect x="5" y="5" width="22" height="22" rx="6.5"/><circle cx="16" cy="16" r="5"/><circle cx="22.4" cy="9.6" r="0.6" fill="currentColor"/>',
+  reviews: '<path d="M16 4.5l3.3 7.2 7.9.8-5.9 5.3 1.7 7.8L16 21.6l-7 4 1.7-7.8-5.9-5.3 7.9-.8Z"/>',
+  card: '<rect x="3.5" y="7" width="25" height="18" rx="3.5"/><circle cx="11" cy="14.2" r="2.8"/><path d="M6.8 21.4c1.6-3.4 6.8-3.4 8.4 0"/><path d="M19 13h5.5M19 17h5.5M19 21h3.5"/>',
+};
+const iconFor = (id: string) => icons[id] ?? icons.reviews;
+---
+
+<section
+  id={uid('buy')}
+  class="section world-burst buy"
+  data-buy
+  data-config={JSON.stringify(config)}
+  style={`--buy-body:${firstColour.body};--buy-print:${firstColour.print}`}
+>
+  <div class="sunburst" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="buy__head">
+      <h2 class="title extrude buy__title">Build your Quick&nbsp;Link</h2>
+      <Doodle name="sparks" class="buy__head-sparks" />
+      <p class="lede buy__lede">Pick a look, choose what it does and send us the order. We programme it for you.</p>
+    </header>
+
+    <div class="buy__panel">
+      <!-- ============ Live preview ============ -->
+      <div class="buy__preview" aria-hidden="true">
+        <div class="buy__stage" data-stage>
+          <span class="buy__spot"></span>
+          <span class="buy__rail"></span>
+          <svg class="buy__hook" viewBox="0 0 80 80" fill="none" stroke-linecap="round">
+            <path d="M26 0V58a14 14 0 0 0 28 0v-8" stroke="var(--navy)" stroke-width="10"></path>
+            <path d="M26 0V58a14 14 0 0 0 28 0v-8" stroke="oklch(0.86 0.025 260)" stroke-width="4"></path>
+          </svg>
+
+          <div class="buy__hang" data-hang>
+            <div class="buy__minis" data-minis>
+              {
+                [0, 1, 2].map(() => (
+                  <div class="buy__mini" data-mini>
+                    {shop.designs.map((d, i) => (
+                      <div class="buy__face" data-face={d.id} hidden={i !== 0}>
+                        <Keychain discOnly face={faceOf(d.id)} />
+                      </div>
+                    ))}
+                  </div>
+                ))
+              }
+            </div>
+
+            <div class="buy__kc" data-kc>
+              {
+                shop.designs.map((d, i) => (
+                  <div class="buy__face" data-face={d.id} data-main-face hidden={i !== 0}>
+                    <Keychain face={faceOf(d.id)} />
+                  </div>
+                ))
+              }
+            </div>
+
+            <div class="buy__tag" data-tag hidden>
+              <svg class="buy__tag-string" viewBox="0 0 100 40" preserveAspectRatio="none" fill="none">
+                <path d="M100 2C80 6 66 18 58 38" stroke="var(--navy)" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+              </svg>
+              <div class="buy__tag-card" data-tag-card>
+                <span class="buy__tag-hole"></span>
+                <span class="buy__tag-text marker">
+                  <svg viewBox="0 0 30 16" class="buy__tag-arrow" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5c7-1.2 14-1 24-.5M19 2.5l6.5 5.6L19 13.5"></path></svg>
+                  <span data-tag-text></span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="buy__price" data-price>
+            <Burst points={13} class="buy__burst">
+              <span class="buy__price-num">{money(shop.price)}</span>
+              <span class="buy__price-each">each</span>
+            </Burst>
+          </div>
+        </div>
+        <p class="buy__tagline marker">{brand.tagline}</p>
+        <Doodle name="swoosh" class="buy__swoosh" weight={4} />
+      </div>
+
+      <!-- ============ Order form ============ -->
+      <div id={uid('order')} class="buy__order">
+        <h3 class="title title--s buy__order-title">Your order</h3>
+
+        <form class="buy__form" data-form action={`mailto:${contact.email}`} method="post" enctype="text/plain">
+          <!-- 1. Design -->
+          <fieldset class="buy__step" data-group="design">
+            <legend class="buy__legend"><span class="buy__num" aria-hidden="true">1</span><span>Pick a design</span></legend>
+            <div class="buy__designs">
+              {
+                shop.designs.map((d, i) => (
+                  <label class="buy__design">
+                    <input class="buy__radio" type="radio" name="design" value={d.id} checked={i === 0} />
+                    <span class="buy__design-card">
+                      <Keychain discOnly face={faceOf(d.id)} class="buy__design-kc" />
+                      <span class="buy__design-name">{d.label}</span>
+                      <svg class="buy__tick" viewBox="0 0 32 32" aria-hidden="true">
+                        <circle cx="16" cy="16" r="14" fill="var(--blue)" stroke="var(--navy)" stroke-width="3" />
+                        <path d="M9.5 16.5l4.5 4.5 8.5-9.5" fill="none" stroke="var(--white)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </span>
+                  </label>
+                ))
+              }
+            </div>
+            <p class="buy__err" id={uid('buy-err-design')} data-err="design" hidden></p>
+          </fieldset>
+
+          {
+            showColours && (
+              <fieldset class="buy__step" data-group="colour">
+                <legend class="buy__legend">
+                  <span class="buy__num buy__num--sub" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path d="M12 3.5C9 8 6.5 10.8 6.5 14.2a5.5 5.5 0 0 0 11 0C17.5 10.8 15 8 12 3.5Z" /></svg>
+                  </span>
+                  <span>Pick a colour</span>
+                </legend>
+                <div class="buy__colours">
+                  {colours.map((c, i) => (
+                    <label class="buy__colour">
+                      <input class="buy__radio" type="radio" name="colour" value={c.id} checked={i === 0} />
+                      <span class="buy__swatch" style={`--sw-body:${c.body};--sw-print:${c.print}`}>
+                        <span class="buy__swatch-dot" />
+                      </span>
+                      <span class="buy__colour-name">{c.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )
+          }
+
+          <!-- 2. Use -->
+          <fieldset class="buy__step" data-group="use" aria-describedby={uid('buy-err-use')}>
+            <legend class="buy__legend"><span class="buy__num" aria-hidden="true">2</span><span>What should it do?</span></legend>
+            <div class="buy__use-groups">
+              {
+                groups.map((g) => (
+                  <div class="buy__use-group" role="group" aria-labelledby={uid(`buy-group-${g.id}`)}>
+                    <p class="buy__group-name marker" id={uid(`buy-group-${g.id}`)}>
+                      {g.label}:
+                    </p>
+                    <div class="buy__chips">
+                      {g.items.map((u) => (
+                        <label class="buy__chip">
+                          <input class="buy__radio" type="radio" name="use" value={u.id} />
+                          <span class="buy__chip-face">
+                            <svg
+                              class="buy__chip-icon"
+                              viewBox="0 0 32 32"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                              set:html={iconFor(u.id)}
+                            />
+                            <span>{u.label}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              }
+            </div>
+            <p class="buy__err" id={uid('buy-err-use')} data-err="use" hidden></p>
+          </fieldset>
+
+          <!-- 3. Details -->
+          <div class="buy__step" data-group="details">
+            <label class="buy__legend" for={uid('buy-details')}><span class="buy__num" aria-hidden="true">3</span><span>Your link or details</span></label>
+            <p class="buy__help" id={uid('buy-help-details')} data-need>
+              <span class="buy__help-lead">We need:</span>{' '}<span data-need-text>Pick what it should do above and we’ll tell you exactly what to put here.</span>
+            </p>
+            <textarea
+              class="buy__input buy__textarea"
+              id={uid('buy-details')}
+              name="details"
+              rows="3"
+              required
+              aria-describedby={uid('buy-help-details')}
+              spellcheck="false"></textarea>
+            <p class="buy__err" id={uid('buy-err-details')} data-err="details" hidden></p>
+          </div>
+
+          <!-- 4. Quantity -->
+          <div class="buy__step" data-group="quantity">
+            <label class="buy__legend" for={uid('buy-qty')}><span class="buy__num" aria-hidden="true">4</span><span>How many?</span></label>
+            <div class="buy__qty-row">
+              <div class="buy__stepper">
+                <button class="buy__stepbtn" type="button" data-qty="-1" aria-controls={uid('buy-qty')} aria-label="One fewer">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+                </button>
+                <input
+                  class="buy__qty"
+                  id={uid('buy-qty')}
+                  name="quantity"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max={shop.maxQuantity}
+                  step="1"
+                  value="1"
+                  aria-describedby={uid('buy-qty-hint')}
+                />
+                <button class="buy__stepbtn" type="button" data-qty="1" aria-controls={uid('buy-qty')} aria-label="One more">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+                </button>
+              </div>
+              <p class="buy__total">
+                <span class="buy__total-label">Total</span>
+                <span class="buy__total-num" aria-live="polite" aria-atomic="true"><span data-total>{money(shop.price)}</span></span>
+              </p>
+            </div>
+            <p class="buy__hint" id={uid('buy-qty-hint')}>{money(shop.price)} each, up to {shop.maxQuantity} per order.</p>
+            <p class="buy__err" id={uid('buy-err-quantity')} data-err="quantity" hidden></p>
+          </div>
+
+          <!-- 5. Contact -->
+          <fieldset class="buy__step" data-group="contact">
+            <legend class="buy__legend"><span class="buy__num" aria-hidden="true">5</span><span>Where do we reach you?</span></legend>
+            <div class="buy__pair">
+              <div class="buy__field" data-group="name">
+                <label class="buy__label" for={uid('buy-name')}>Your name</label>
+                <input class="buy__input" id={uid('buy-name')} name="name" type="text" autocomplete="name" required />
+                <p class="buy__err" id={uid('buy-err-name')} data-err="name" hidden></p>
+              </div>
+              <div class="buy__field" data-group="email">
+                <label class="buy__label" for={uid('buy-email')}>Your email</label>
+                <input
+                  class="buy__input"
+                  id={uid('buy-email')}
+                  name="email"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="email"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  required
+                />
+                <p class="buy__err" id={uid('buy-err-email')} data-err="email" hidden></p>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- 6. Note -->
+          <div class="buy__step buy__step--quiet">
+            <label class="buy__legend" for={uid('buy-note')}><span class="buy__num buy__num--sub" aria-hidden="true">6</span><span>Anything else? <span class="buy__opt">(optional)</span></span></label>
+            <input class="buy__input" id={uid('buy-note')} name="note" type="text" maxlength="280" autocomplete="off" />
+          </div>
+
+          <!-- Checkout -->
+          <div class="buy__checkout">
+            <p class="buy__summary">
+              <svg class="buy__summary-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 4.5H26a1.5 1.5 0 0 1 1.5 1.5v8.5L15 27a2 2 0 0 1-2.8 0L5 19.8a2 2 0 0 1 0-2.8Z"></path><circle cx="21.5" cy="10.5" r="2"></circle></svg>
+              <span data-summary>{initialSummary}</span>
+            </p>
+            <div class="buy__actions">
+              <button class="btn btn--pop btn--l buy__send" type="submit" data-send>
+                <svg class="buy__btn-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="25" height="18" rx="4"></rect><path d="M5 9.5l11 8 11-8"></path></svg>
+                Send order
+              </button>
+              <button class="btn btn--white buy__copy" type="button" data-copy>
+                <svg class="buy__btn-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="10" width="17" height="18" rx="4"></rect><path d="M6.5 21.5A3.5 3.5 0 0 1 5 19V8a4 4 0 0 1 4-4h9a3.5 3.5 0 0 1 3 1.6"></path></svg>
+                <span data-copy-label>Copy order</span>
+              </button>
+            </div>
+            <p class="buy__status" role="status" data-copy-status></p>
+            <p class="buy__note">{shop.orderNote}</p>
+            <p class="buy__ask">
+              Questions first? Email <a href={`mailto:${contact.email}`}>{contact.email}</a>{
+                insta && (
+                  <>
+                    {' '}or find us on Instagram at{' '}
+                    <a href={instaHref} rel="noopener" target="_blank">
+                      {instaLabel}
+                    </a>
+                  </>
+                )
+              }.
+            </p>
+          </div>
+        </form>
+
+        <div class="buy__live" aria-live="polite">
+          <div class="buy__done" data-done hidden>
+            <svg class="buy__done-icon" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="7" y="15" width="50" height="36" rx="8" fill="var(--white)" stroke="var(--navy)" stroke-width="4"></rect>
+              <path d="M10 19l22 16 22-16" stroke="var(--navy)" stroke-width="4"></path>
+              <path d="M50 4l-3 7M58 10l-7 3M60 22h-6" stroke="var(--navy)" stroke-width="3.5"></path>
+            </svg>
+            <h4 class="title title--s buy__done-title" tabindex="-1" data-done-title>Nearly there!</h4>
+            <p class="buy__done-lead">Your email app should have opened with your order filled in. Press send and it’s on its way to us.</p>
+            <p class="buy__done-summary" data-done-summary></p>
+            <p class="buy__done-note">{shop.orderNote}</p>
+            <div class="buy__done-box">
+              <p>
+                Nothing opened? Copy your order and email it to <a href={`mailto:${contact.email}`} class="buy__done-mail">{contact.email}</a>
+              </p>
+              <div class="buy__actions">
+                <button class="btn btn--white buy__copy" type="button" data-copy>
+                  <svg class="buy__btn-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="10" width="17" height="18" rx="4"></rect><path d="M6.5 21.5A3.5 3.5 0 0 1 5 19V8a4 4 0 0 1 4-4h9a3.5 3.5 0 0 1 3 1.6"></path></svg>
+                  <span data-copy-label>Copy order</span>
+                </button>
+                <a class="btn buy__again" href={`mailto:${contact.email}`} data-again>Open email again</a>
+              </div>
+              <p class="buy__status" role="status" data-copy-status></p>
+              <details class="buy__details">
+                <summary>Show my order</summary>
+                <pre class="buy__pre" data-order-text></pre>
+              </details>
+            </div>
+            <button class="buy__edit" type="button" data-edit>
+              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7L11 16l9 9"></path></svg>
+              Change my order
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../../scripts/sections/buy';
+</script>
+
+<style>
+  /* ---------- Section ---------- */
+  .buy {
+    --buy-body: var(--white);
+    --buy-print: var(--blue);
+  }
+  /* Recolour every keychain in this section from the chosen colour.
+     (Keychain sets its own defaults on .kc, so this needs the extra specificity.) */
+  .buy :global(.kc) {
+    --kc-body: var(--buy-body);
+    --kc-print: var(--buy-print);
+  }
+
+  .buy__head {
+    position: relative;
+    display: grid;
+    gap: 18px;
+    max-width: 760px;
+  }
+  .buy__title {
+    font-size: var(--step-4);
+  }
+  .buy__head-sparks {
+    position: absolute;
+    top: -34px;
+    left: -30px;
+    width: 48px;
+    color: var(--pop);
+    rotate: -24deg;
+  }
+  .buy__lede {
+    max-width: 40ch;
+    color: var(--fg);
+  }
+
+  /* ---------- The panel (the poster's big rounded sky card) ---------- */
+  .buy__panel {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(8px, 3vw, 40px);
+    margin-top: clamp(32px, 5vw, 56px);
+    padding: clamp(16px, 4vw, 52px);
+    background: var(--sky);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-l);
+    box-shadow: 8px 10px 0 var(--navy);
+  }
+
+  /* ---------- Preview ---------- */
+  .buy__preview {
+    container-type: inline-size;
+    position: relative;
+    text-align: center;
+  }
+  .buy__stage {
+    --kc-w: clamp(124px, 34cqi, 190px);
+    --hang-top: calc(8px + var(--kc-w) * 0.2208);
+    position: relative;
+    height: calc(var(--hang-top) + var(--kc-w) * 1.8 + 8px);
+    margin-inline: auto;
+    max-width: 520px;
+    touch-action: pan-y;
+  }
+  .buy__spot {
+    position: absolute;
+    left: var(--kc-x, 50%);
+    top: calc(var(--hang-top) + var(--kc-w) * 1.2);
+    width: calc(var(--kc-w) * 1.4);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background:
+      radial-gradient(oklch(0.703 0.146 265.9 / 0.35) 1.6px, transparent 1.9px) 0 0 / 10px 10px,
+      var(--cloud);
+  }
+  .buy__rail {
+    position: absolute;
+    left: var(--kc-x, 50%);
+    top: 0;
+    width: calc(var(--kc-w) * 0.9);
+    height: 16px;
+    translate: -50% 0;
+    background: var(--navy);
+    border-radius: var(--r-pill);
+    box-shadow: inset 0 -4px 0 oklch(0.23 0.1 263.4), 0 4px 0 oklch(0.306 0.123 263.4 / 0.25);
+  }
+  .buy__rail::before,
+  .buy__rail::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--blue-soft);
+  }
+  .buy__rail::before {
+    left: 10px;
+  }
+  .buy__rail::after {
+    right: 10px;
+  }
+  .buy__hook {
+    position: absolute;
+    left: var(--kc-x, 50%);
+    top: 8px;
+    width: calc(var(--kc-w) * 0.3);
+    translate: -50% 0;
+    overflow: visible;
+  }
+  .buy__hang {
+    position: absolute;
+    left: var(--kc-x, 50%);
+    top: var(--hang-top);
+    width: var(--kc-w);
+    margin-left: calc(var(--kc-w) / -2);
+    transform-origin: 50% 4%;
+    z-index: 1;
+  }
+  .buy__kc {
+    position: relative;
+    z-index: 1;
+    display: grid;
+  }
+  .buy__face {
+    grid-area: 1 / 1;
+  }
+  .buy__face[hidden] {
+    display: none;
+  }
+  .buy__minis {
+    position: absolute;
+    left: 3.33%;
+    top: 37.8%;
+    width: 93.3%;
+    aspect-ratio: 280 / 318;
+  }
+  .buy__mini {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    transform-origin: 50% 88%;
+    scale: 0.86;
+    opacity: 0;
+  }
+
+  /* Paper tag naming the chosen function */
+  .buy__tag {
+    position: absolute;
+    right: 65.3%;
+    top: 11.5%;
+    width: max-content;
+    max-width: calc(var(--kc-w) * 0.82);
+    transform-origin: 100% 0;
+    z-index: 2;
+  }
+  .buy__tag[hidden] {
+    display: none;
+  }
+  .buy__tag-string {
+    display: block;
+    width: 70%;
+    height: calc(var(--kc-w) * 0.16);
+    margin-left: auto;
+    overflow: visible;
+  }
+  .buy__tag-card {
+    position: relative;
+    margin-top: -3px;
+    padding: 1.2em 0.8em 0.6em;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: 10px 10px 12px 12px;
+    box-shadow: 3px 4px 0 var(--navy);
+    rotate: -5deg;
+    transform-origin: 60% 0;
+    font-size: clamp(0.78rem, calc(var(--kc-w) * 0.068), 1rem);
+    text-align: left;
+  }
+  .buy__tag-hole {
+    position: absolute;
+    top: 5px;
+    left: 70%;
+    width: 9px;
+    height: 9px;
+    translate: -50% 0;
+    border-radius: 50%;
+    border: 2.5px solid var(--navy);
+    background: var(--sky);
+  }
+  .buy__tag-text {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35em;
+    color: var(--navy);
+    letter-spacing: 0.03em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+  .buy__tag-arrow {
+    flex: none;
+    width: 1.4em;
+    translate: 0 0.12em;
+    color: var(--blue);
+  }
+
+  .buy__price {
+    position: absolute;
+    top: calc(var(--hang-top) + var(--kc-w) * 0.45);
+    left: calc(var(--kc-x, 50%) + var(--kc-w) * 0.34);
+    z-index: 3;
+  }
+  .buy__burst {
+    width: clamp(84px, calc(var(--kc-w) * 0.62), 132px);
+    rotate: 10deg;
+  }
+  .buy__price-num {
+    display: block;
+    font-size: clamp(1.4rem, calc(var(--kc-w) * 0.15), 2.3rem);
+  }
+  .buy__price-each {
+    display: block;
+    margin-top: 0.1em;
+    font-family: var(--font-marker);
+    font-weight: 800;
+    font-size: clamp(0.72rem, calc(var(--kc-w) * 0.06), 0.95rem);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .buy__tagline {
+    position: relative;
+    z-index: 2;
+    margin-top: 6px;
+    font-size: var(--step-0);
+    color: var(--navy);
+  }
+  .buy__swoosh {
+    position: relative;
+    z-index: 2;
+    width: 120px;
+    margin: 2px auto 0;
+    color: var(--blue);
+  }
+
+  /* ---------- Order column ---------- */
+  .buy__order {
+    min-width: 0;
+  }
+  .buy__order-title {
+    color: var(--navy);
+    margin-bottom: clamp(16px, 2.5vw, 26px);
+  }
+  .buy__form {
+    display: grid;
+    gap: clamp(26px, 3.4vw, 36px);
+  }
+  .buy__form[hidden] {
+    display: none;
+  }
+  .buy__step {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    gap: 12px;
+  }
+  .buy__step > legend {
+    float: left;
+    width: 100%;
+    padding: 0;
+    margin-bottom: 12px;
+  }
+  .buy__step > legend + * {
+    clear: both;
+  }
+  .buy__legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-bubble);
+    font-size: var(--step-1);
+    line-height: 1.1;
+    color: var(--navy);
+  }
+  .buy__legend > span:last-child {
+    min-width: 0;
+  }
+  .buy__num {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--white);
+    font-size: 1.15rem;
+    box-shadow: 0 4px 0 var(--blue);
+    rotate: -6deg;
+  }
+  .buy__num--sub {
+    background: var(--white);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    box-shadow: none;
+  }
+  .buy__opt {
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+
+  /* Visually hidden native radios, still focusable and announced */
+  .buy__radio {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  /* 1. design cards */
+  .buy__designs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 14px;
+  }
+  .buy__design {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+  .buy__design-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 96px;
+    padding: 12px 16px 12px 12px;
+    background: var(--cloud);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-m);
+    font-weight: 600;
+    line-height: 1.2;
+    transition:
+      translate 0.25s var(--ease-pop),
+      box-shadow 0.25s var(--ease-pop),
+      background-color 0.2s;
+  }
+  .buy__design:hover .buy__design-card {
+    translate: 0 -2px;
+    box-shadow: 0 4px 0 var(--navy);
+  }
+  .buy__design-kc {
+    flex: none;
+    width: 62px;
+  }
+  .buy__tick {
+    position: absolute;
+    top: -12px;
+    right: -10px;
+    width: 32px;
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      opacity 0.15s,
+      scale 0.35s var(--ease-pop);
+  }
+  .buy__radio:checked + .buy__design-card {
+    background: var(--white);
+    translate: 0 -4px;
+    box-shadow: 0 6px 0 var(--navy);
+  }
+  .buy__radio:checked + .buy__design-card .buy__tick {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* colour swatches */
+  .buy__colours {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+  }
+  .buy__colour {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 3px 16px 3px 3px;
+    border-radius: var(--r-pill);
+    border: var(--line) solid transparent;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+  }
+  .buy__swatch {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--sw-body);
+    border: var(--line) solid var(--navy);
+    transition: scale 0.35s var(--ease-pop);
+  }
+  .buy__swatch-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--sw-print);
+  }
+  .buy__radio:checked ~ .buy__swatch {
+    scale: 1.08;
+  }
+  .buy__colour:has(.buy__radio:checked) {
+    background: var(--white);
+    border-color: var(--navy);
+    box-shadow: 0 4px 0 var(--navy);
+  }
+  .buy__colour:hover {
+    border-color: var(--navy);
+  }
+
+  /* 2. use chips */
+  .buy__use-groups {
+    display: grid;
+    gap: 16px;
+  }
+  .buy__use-group {
+    display: grid;
+    gap: 10px;
+  }
+  .buy__group-name {
+    justify-self: start;
+    font-size: var(--step--1);
+    color: var(--navy);
+    padding-bottom: 2px;
+    background: linear-gradient(var(--navy), var(--navy)) 0 100% / 100% 2.5px no-repeat;
+  }
+  .buy__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .buy__chip {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+  }
+  .buy__chip-face {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 18px 8px 12px;
+    background: var(--white);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-pill);
+    font-weight: 600;
+    line-height: 1.15;
+    transition:
+      translate 0.25s var(--ease-pop),
+      box-shadow 0.25s var(--ease-pop),
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .buy__chip-icon {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    color: var(--blue);
+    transition: color 0.2s;
+  }
+  .buy__chip:hover .buy__chip-face {
+    translate: 0 -2px;
+    box-shadow: 0 4px 0 var(--navy);
+  }
+  .buy__radio:checked + .buy__chip-face {
+    background: var(--blue);
+    color: var(--white);
+    translate: 0 -3px;
+    box-shadow: 0 5px 0 var(--navy);
+  }
+  .buy__radio:checked + .buy__chip-face .buy__chip-icon {
+    color: var(--white);
+  }
+
+  /* Focus: hard yellow + navy ring on every custom control */
+  .buy__radio:focus-visible + .buy__design-card,
+  .buy__radio:focus-visible + .buy__chip-face,
+  .buy__radio[aria-invalid='true']:focus + .buy__design-card,
+  .buy__radio[aria-invalid='true']:focus + .buy__chip-face,
+  .buy__colour:has(.buy__radio:focus-visible) {
+    outline: none;
+    box-shadow:
+      0 0 0 4px var(--pop),
+      0 0 0 7px var(--navy);
+  }
+
+  /* 3. text inputs */
+  .buy__help {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    line-height: 1.4;
+  }
+  .buy__help-lead {
+    font-weight: 700;
+    color: var(--navy);
+  }
+  .buy__label {
+    font-weight: 650;
+    color: var(--navy);
+  }
+  .buy__input {
+    width: 100%;
+    min-height: 54px;
+    padding: 12px 18px;
+    font-size: max(16px, var(--step-0));
+    color: var(--navy);
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: 18px;
+    transition: box-shadow 0.18s var(--ease-out), background-color 0.2s;
+  }
+  .buy__textarea {
+    min-height: 104px;
+    resize: vertical;
+    line-height: 1.45;
+  }
+  .buy__input:focus,
+  .buy__qty:focus {
+    outline: none;
+    box-shadow:
+      0 0 0 4px var(--pop),
+      0 0 0 7px var(--navy);
+  }
+  .buy__input[aria-invalid='true'] {
+    background: oklch(0.98 0.045 95);
+    border-style: dashed;
+  }
+  .buy__pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 16px;
+  }
+  .buy__field {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+
+  /* 4. stepper */
+  .buy__qty-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 24px;
+  }
+  .buy__stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-pill);
+  }
+  .buy__stepbtn {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--blue);
+    border: var(--line) solid var(--navy);
+    box-shadow: 0 4px 0 var(--navy);
+    color: var(--white);
+    transition:
+      translate 0.15s var(--ease-pop),
+      box-shadow 0.15s var(--ease-pop),
+      opacity 0.2s;
+  }
+  .buy__stepbtn svg {
+    width: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .buy__stepbtn:hover {
+    translate: 0 -2px;
+    box-shadow: 0 6px 0 var(--navy);
+  }
+  .buy__stepbtn:active {
+    translate: 0 3px;
+    box-shadow: 0 1px 0 var(--navy);
+  }
+  .buy__stepbtn[aria-disabled='true'] {
+    background: var(--sky);
+    color: var(--ink-soft);
+    box-shadow: 0 2px 0 var(--navy);
+    translate: 0 2px;
+    cursor: not-allowed;
+  }
+  .buy__qty {
+    width: 2.4em;
+    height: 52px;
+    padding: 0;
+    text-align: center;
+    font-family: var(--font-bubble);
+    font-size: 1.9rem;
+    color: var(--navy);
+    background: transparent;
+    border: 0;
+    border-radius: 12px;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .buy__qty::-webkit-inner-spin-button,
+  .buy__qty::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .buy__total {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .buy__total-label {
+    font-family: var(--font-marker);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: var(--step--1);
+  }
+  .buy__total-num {
+    display: inline-block;
+    overflow: hidden;
+    padding: 0.06em 0.1em;
+    margin: -0.06em -0.1em;
+    font-family: var(--font-bubble);
+    font-size: var(--step-2);
+    line-height: 1.1;
+    color: var(--navy);
+  }
+  .buy__total-num > span {
+    display: inline-block;
+  }
+  .buy__hint {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+
+  /* errors: a little comic speech bubble */
+  .buy__err {
+    position: relative;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 6px 14px 6px 8px;
+    font-weight: 650;
+    font-size: var(--step--1);
+    line-height: 1.3;
+    color: var(--navy);
+    background: var(--pop);
+    border: 2.5px solid var(--navy);
+    border-radius: 14px;
+    box-shadow: 0 3px 0 var(--navy);
+  }
+  .buy__err[hidden] {
+    display: none;
+  }
+  .buy__err::before {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 18px;
+    width: 12px;
+    height: 12px;
+    background: var(--pop);
+    border-left: 2.5px solid var(--navy);
+    border-top: 2.5px solid var(--navy);
+    rotate: 45deg;
+    border-top-left-radius: 3px;
+  }
+  .buy__err :global(.buy-err-icon) {
+    flex: none;
+    width: 22px;
+    height: 22px;
+  }
+
+  /* checkout */
+  .buy__checkout {
+    display: grid;
+    gap: 16px;
+    padding-top: clamp(20px, 3vw, 28px);
+    border-top: var(--line) dashed var(--navy);
+  }
+  .buy__summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-weight: 650;
+    font-size: var(--step-0);
+    line-height: 1.35;
+    color: var(--navy);
+  }
+  .buy__summary-icon {
+    flex: none;
+    width: 28px;
+    color: var(--blue);
+    translate: 0 -1px;
+  }
+  .buy__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 16px;
+  }
+  .buy__btn-icon {
+    width: 1.25em;
+    flex: none;
+  }
+  .buy__send .buy__btn-icon {
+    width: 1.1em;
+  }
+  .buy__status {
+    min-height: 1.4em;
+    font-weight: 650;
+    font-size: var(--step--1);
+    color: var(--navy);
+  }
+  .buy__status:empty {
+    min-height: 0;
+    margin-top: -16px;
+  }
+  .buy__note {
+    color: var(--ink-soft);
+    max-width: 52ch;
+  }
+  .buy__ask {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+  .buy__ask a,
+  .buy__done-mail {
+    color: var(--navy);
+    font-weight: 650;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  /* success */
+  .buy__done {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    padding: clamp(20px, 3.5vw, 36px);
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-m);
+    box-shadow: 0 6px 0 var(--navy);
+  }
+  .buy__done[hidden] {
+    display: none;
+  }
+  .buy__done-icon {
+    width: 76px;
+    rotate: -8deg;
+  }
+  .buy__done-title {
+    color: var(--navy);
+    font-size: var(--step-3);
+  }
+  .buy__done-title:focus {
+    outline: none;
+  }
+  .buy__done-title:focus-visible {
+    outline: 3px solid var(--pop);
+  }
+  .buy__done-lead {
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.35;
+    max-width: 34ch;
+  }
+  .buy__done-summary {
+    padding: 8px 16px;
+    background: var(--sky);
+    border: 2.5px solid var(--navy);
+    border-radius: var(--r-s);
+    font-weight: 650;
+    line-height: 1.35;
+  }
+  .buy__done-summary:empty {
+    display: none;
+  }
+  .buy__done-note {
+    color: var(--ink-soft);
+  }
+  .buy__done-box {
+    display: grid;
+    gap: 14px;
+    width: 100%;
+    padding-top: 16px;
+    border-top: var(--line) dashed var(--navy);
+    overflow-wrap: anywhere;
+  }
+  .buy__details summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 650;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .buy__pre {
+    margin: 6px 0 0;
+    padding: 14px 16px;
+    max-height: 320px;
+    overflow: auto;
+    background: var(--cloud);
+    border: 2.5px solid var(--navy);
+    border-radius: var(--r-s);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .buy__edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 6px;
+    font-weight: 650;
+    color: var(--navy);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .buy__edit svg {
+    width: 20px;
+  }
+
+  /* ---------- Desktop: preview sticks beside the form ---------- */
+  @media (min-width: 960px) {
+    .buy__panel {
+      grid-template-columns: minmax(320px, 0.85fr) minmax(0, 1.15fr);
+      align-items: start;
+    }
+    .buy__preview {
+      position: sticky;
+      top: 104px;
+      padding-top: 12px;
+    }
+    .buy__stage {
+      --kc-w: clamp(170px, 54cqi, 260px);
+      --kc-x: 56%;
+    }
+  }
+
+  /* ---------- Phones ---------- */
+  @media (max-width: 559px) {
+    .buy__panel {
+      border-radius: 30px;
+      box-shadow: 5px 7px 0 var(--navy);
+    }
+    .buy__head-sparks {
+      top: -30px;
+      left: -8px;
+      width: 38px;
+    }
+    .buy__legend {
+      gap: 10px;
+    }
+    .buy__tagline {
+      font-size: var(--step--1);
+    }
+    .buy__num {
+      width: 36px;
+      height: 36px;
+      font-size: 1.05rem;
+    }
+    .buy__designs {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .buy__design-card {
+      flex-direction: column;
+      text-align: center;
+      gap: 8px;
+      padding: 12px 8px;
+      font-size: var(--step--1);
+    }
+    .buy__design-kc {
+      width: 58px;
+    }
+    .buy__tick {
+      right: -6px;
+      top: -10px;
+      width: 28px;
+    }
+    .buy__chip-face {
+      padding-right: 14px;
+      font-size: var(--step--1);
+    }
+    .buy__actions .btn {
+      width: 100%;
+    }
+  }
+</style>

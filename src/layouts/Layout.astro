@@ -1,0 +1,60 @@
+---
+import '../styles/global.css';
+import Nav from '../components/Nav.astro';
+import { brand } from '../data/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Hide the nav (used by the dev preview pages). */
+  bare?: boolean;
+}
+const { title = `${brand.name} — ${brand.tagline} ${brand.signoff}`, description = brand.description, bare = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-IE">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#2856ae" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {!bare && <Nav />}
+    <main id="main">
+      <slot />
+    </main>
+    <slot name="footer" />
+    <script>
+      import '../scripts/motion';
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: var(--z-toast);
+    padding: 0.6em 1em;
+    background: var(--pop);
+    color: var(--navy);
+    font-weight: 700;
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-pill);
+    translate: 0 -200%;
+  }
+  .skip:focus {
+    translate: 0 0;
+  }
+</style>

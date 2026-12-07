@@ -1,0 +1,33 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Seam from '../components/Seam.astro';
+import Hero from '../components/sections/Hero.astro';
+import WhatItIs from '../components/sections/WhatItIs.astro';
+import Uses from '../components/sections/Uses.astro';
+import Making from '../components/sections/Making.astro';
+import Buy from '../components/sections/Buy.astro';
+import Tutorial from '../components/sections/Tutorial.astro';
+import About from '../components/sections/About.astro';
+import Faqs from '../components/sections/Faqs.astro';
+import Footer from '../components/sections/Footer.astro';
+---
+
+<Layout>
+  <Hero />
+  <Seam to="var(--sky)" />
+  <WhatItIs />
+  <Seam to="var(--navy)" shape="wave" />
+  <Uses />
+  <Seam to="var(--cloud)" shape="drip" />
+  <Making />
+  <Seam to="var(--cloud)" over="below" flip />
+  <Buy />
+  <Seam to="var(--sky)" shape="wave" flip />
+  <Tutorial />
+  <Seam to="var(--navy)" shape="drip" flip />
+  <About />
+  <Seam to="var(--cloud)" />
+  <Faqs />
+  <Seam to="var(--navy-deep)" shape="wave" />
+  <Footer slot="footer" />
+</Layout>

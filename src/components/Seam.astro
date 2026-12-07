@@ -1,0 +1,83 @@
+---
+/**
+ * The join between two sections. It sits on top of the bottom edge of the
+ * section above and paints the colour of the section below.
+ *
+ *   <Seam to="var(--sky)" />                 cloud scallops (default)
+ *   <Seam to="var(--navy)" shape="wave" />
+ *   <Seam to="var(--cloud)" shape="drip" />
+ *   <Seam to="var(--cloud)" over="below" />  hangs the colour above down over a patterned section
+ */
+interface Props {
+  to: string;
+  shape?: 'scallop' | 'wave' | 'drip';
+  /** Flip horizontally for variety. */
+  flip?: boolean;
+  /**
+   * Which neighbour the seam lies on top of.
+   * 'above' (default): paints the next section's colour over the bottom of the section above.
+   * 'below': paints the previous section's colour over the top of the section below. Use this
+   * when the section below has a patterned background (the sunburst) that a flat colour can't match.
+   */
+  over?: 'above' | 'below';
+}
+const { to, shape = 'scallop', flip = false, over = 'above' } = Astro.props;
+---
+
+<div class:list={['seam', `seam--${shape}`, { 'seam--flip': flip, 'seam--below': over === 'below' }]} style={`--seam-to:${to}`} aria-hidden="true">
+  {
+    shape === 'wave' && (
+      <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <path d="M0 70 C180 10 320 10 520 60 C720 110 860 110 1040 55 C1200 8 1330 20 1440 60 L1440 121 L0 121 Z" />
+      </svg>
+    )
+  }
+  {
+    shape === 'drip' && (
+      <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <path d="M0 40 C60 40 70 100 130 100 C190 100 190 30 260 30 C330 30 330 80 400 80 C470 80 470 20 560 20 C650 20 640 110 720 110 C800 110 800 40 880 40 C960 40 960 90 1040 90 C1120 90 1110 25 1200 25 C1290 25 1290 95 1360 95 C1410 95 1420 50 1440 50 L1440 121 L0 121 Z" />
+      </svg>
+    )
+  }
+</div>
+
+<style>
+  .seam {
+    --seam-h: clamp(44px, 7vw, 104px);
+    position: relative;
+    z-index: 2;
+    height: var(--seam-h);
+    margin-top: calc(var(--seam-h) * -1);
+    margin-bottom: -1px;
+    pointer-events: none;
+  }
+  .seam--flip {
+    scale: -1 1;
+  }
+  .seam--below {
+    scale: 1 -1;
+    margin-top: -1px;
+    margin-bottom: calc(var(--seam-h) * -1);
+    /* a solid lip so no hairline shows where the bumps meet the section above */
+    box-shadow: 0 3px 0 var(--seam-to);
+  }
+  .seam--below.seam--flip {
+    scale: -1 -1;
+  }
+  .seam svg {
+    width: 100%;
+    height: 100%;
+    fill: var(--seam-to);
+  }
+  /* A row of cloud bumps, big and small alternating */
+  .seam--scallop {
+    --s: clamp(88px, 13vw, 190px);
+    background:
+      /* solid base strip: stops a hairline when the seam height lands on a half pixel */
+      linear-gradient(var(--seam-to), var(--seam-to)) 0 100% / 100% 3px no-repeat,
+      radial-gradient(calc(var(--s) * 0.5) calc(var(--seam-h) * 0.98) at 50% 100%, var(--seam-to) 99%, transparent) 0 100% /
+        var(--s) 100% repeat-x,
+      radial-gradient(calc(var(--s) * 0.34) calc(var(--seam-h) * 0.7) at 50% 100%, var(--seam-to) 99%, transparent)
+        calc(var(--s) * 0.5) 100% / var(--s) 100% repeat-x;
+  }
+</style>

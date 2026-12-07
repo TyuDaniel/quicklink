@@ -1,0 +1,881 @@
+---
+/**
+ * WHAT IT IS (+ the three steps, #how)
+ *
+ * Part 1: pitch copy beside an exploded "anatomy of a Quick Link" drawing.
+ *   The SVG is drawn EXPLODED by default (complete with JS off / reduced motion);
+ *   what.ts pulls the layers together and lets the scroll float them apart.
+ *   Parts: g.wi-part[data-part] > g.wi-part__body (jelly target).
+ *   Callouts: button.wi-co__btn[data-part] (aria-pressed), arrows path[data-for].
+ * Part 2 (#how): the poster's three cloud steps with drawn icons.
+ */
+import Cloud from '../Cloud.astro';
+import Burst from '../Burst.astro';
+import Doodle from '../Doodle.astro';
+import { pitch, steps } from '../../data/site';
+
+// ---- Anatomy geometry (overlay space is 760 x 600; the object uses x 190..570) ----
+const CX = 380;
+const RX = 150;
+const RY = 72;
+const LID_H = 16;
+const BASE_H = 26;
+const TAB = { y: -82, rx: 34, ry: 16 };
+
+/** Disc + side band outline (for halo + hard depth). */
+const sil = (h: number) =>
+  `M${CX - RX},0 A${RX},${RY} 0 0 1 ${CX + RX},0 L${CX + RX},${h} A${RX},${RY} 0 0 1 ${CX - RX},${h} Z`;
+/** Visible side band below the top ellipse. */
+const side = (h: number) => `M${CX - RX},0 L${CX - RX},${h} A${RX},${RY} 0 0 0 ${CX + RX},${h} L${CX + RX},0 Z`;
+const tabSide = (h: number) =>
+  `M${CX - TAB.rx},${TAB.y} L${CX - TAB.rx},${TAB.y + h} A${TAB.rx},${TAB.ry} 0 0 0 ${CX + TAB.rx},${TAB.y + h} L${CX + TAB.rx},${TAB.y} Z`;
+
+/** Square coil antenna, as a rectangular spiral (top-down coords). */
+const coil = (() => {
+  let s = 48;
+  const d = 9;
+  const pts: [number, number][] = [[-s, -s]];
+  for (let i = 0; i < 4; i++) {
+    pts.push([s, -s], [s, s], [-s, s], [-s, -s + d]);
+    s -= d;
+  }
+  return 'M' + pts.map(([x, y]) => `${x},${y}`).join(' L');
+})();
+const ISO = (dy = 0) => `translate(${CX} ${dy}) scale(1 0.48) rotate(45)`;
+
+// Waves from the Keychain face, re-centred on the disc (top-down coords).
+const waves = [
+  'M-31.7,-20.1 A30,30 0 0 1 -31.7,20.1',
+  'M-10.9,-38.8 A58,58 0 0 1 -10.9,38.8',
+  'M9.9,-57.5 A86,86 0 0 1 9.9,57.5',
+];
+
+// Exploded positions (overlay y). what.ts knows the assembled offsets.
+const Y = { ring: 0, top: 250, chip: 390, base: 520 };
+
+const callouts = [
+  { part: 'ring', n: 1, side: 'r', x: '63%', y: '2.5%', title: 'Clip it on', text: 'Your keys or your bag.' },
+  { part: 'top', n: 2, side: 'l', x: '0%', y: '28%', title: '3D-printed', text: 'Printed in white, with the blue design on top.' },
+  { part: 'chip', n: 3, side: 'r', x: '72.5%', y: '46%', title: 'NFC chip inside', text: 'Paper-thin, and programmed for you.' },
+  { part: 'base', n: 4, side: 'l', x: '0%', y: '71%', title: 'Nothing to charge', text: 'No battery. Your phone powers the chip for the split second of a tap.' },
+];
+
+// Hand-drawn arrows from each callout to its part (overlay coords).
+const arrows: Record<string, string[]> = {
+  ring: ['M474 40 C454 34 440 46 437 66', 'M427 55 L437 68 L447 55'],
+  top: ['M206 214 C226 212 238 222 242 238', 'M230 230 L243 240 L248 225'],
+  chip: ['M548 300 C514 298 490 336 479 380', 'M468 366 L478 383 L494 371'],
+  base: ['M204 478 C220 484 230 498 232 516', 'M221 505 L232 518 L242 505'],
+};
+// Number badges for the phone layout (object coords).
+const badges = [
+  { n: 1, x: 452, y: 34 },
+  { n: 2, x: 212, y: 222 },
+  { n: 3, x: 500, y: 372 },
+  { n: 4, x: 212, y: 506 },
+];
+---
+
+<section id="what" class="section world-sky whatitis">
+  <div class="wrap">
+    <div class="wi-top">
+      <div class="wi-intro">
+        <h2 class="title wi-h2">What it is</h2>
+        <Doodle name="swoosh" class="wi-swoosh" data-draw />
+        <p class="lede wi-lede">{pitch.intro}</p>
+        <p class="marker wi-aside">
+          <Doodle name="waves" class="wi-aside__waves" weight={7} />
+          <span>Tap it on a phone.<br />Up pops what you chose!</span>
+        </p>
+      </div>
+
+      <div class="wi-more">
+        <p class="prose">{pitch.difference}</p>
+        <p class="prose">{pitch.practical}</p>
+      </div>
+
+      <figure class="wi-fig" aria-describedby="wi-hint">
+        <div class="wi-stage">
+          <div class="wi-dots halftone" aria-hidden="true"></div>
+
+          <svg
+            class="wi-obj"
+            viewBox="190 0 380 600"
+            role="img"
+            aria-labelledby="wi-obj-title"
+          >
+            <title id="wi-obj-title">
+              Exploded drawing of a Quick Link keychain: the ring and chain, the printed top, a paper-thin NFC chip, and the bottom shell.
+            </title>
+            <defs>
+              <clipPath id="wi-cavity">
+                <ellipse cx={CX} cy="0" rx="118" ry="56.6"></ellipse>
+              </clipPath>
+            </defs>
+
+            <!-- Bottom shell -->
+            <g class="wi-part" data-part="base" transform={`translate(0 ${Y.base})`}>
+              <g class="wi-part__body">
+                <g class="wi-halo">
+                  <path d={sil(BASE_H)}></path>
+                  <ellipse cx={CX} cy={TAB.y} rx={TAB.rx} ry={TAB.ry}></ellipse>
+                </g>
+                <g class="wi-depth" transform="translate(0 8)">
+                  <path d={sil(BASE_H)}></path>
+                </g>
+                <path class="wi-side" d={tabSide(BASE_H)}></path>
+                <ellipse class="wi-face" cx={CX} cy={TAB.y} rx={TAB.rx} ry={TAB.ry}></ellipse>
+                <ellipse class="wi-hole" cx={CX} cy={TAB.y - 2} rx="12" ry="6"></ellipse>
+                <path class="wi-side" d={side(BASE_H)}></path>
+                <ellipse class="wi-face" cx={CX} cy="0" rx={RX} ry={RY}></ellipse>
+                <!-- empty cavity: no battery in here -->
+                <g clip-path="url(#wi-cavity)">
+                  <ellipse cx={CX} cy="0" rx="118" ry="56.6" fill="var(--wi-wall)"></ellipse>
+                  <ellipse cx={CX} cy="11" rx="116" ry="55" fill="var(--wi-floor)"></ellipse>
+                </g>
+                <ellipse cx={CX} cy="0" rx="118" ry="56.6" fill="none" stroke="var(--navy)" stroke-width="4"></ellipse>
+                <rect
+                  transform={ISO(12)}
+                  x="-64"
+                  y="-64"
+                  width="128"
+                  height="128"
+                  rx="10"
+                  fill="none"
+                  stroke="var(--navy)"
+                  stroke-width="3"
+                  stroke-dasharray="9 9"
+                  vector-effect="non-scaling-stroke"
+                  opacity="0.55"></rect>
+              </g>
+            </g>
+
+            <!-- NFC chip -->
+            <g class="wi-part" data-part="chip" transform={`translate(0 ${Y.chip})`}>
+              <g class="wi-part__body">
+                <rect class="wi-halo" transform={ISO()} x="-60" y="-60" width="120" height="120" rx="10" vector-effect="non-scaling-stroke"></rect>
+                <rect transform={ISO(6)} x="-60" y="-60" width="120" height="120" rx="10" fill="var(--navy)"></rect>
+                <rect
+                  transform={ISO()}
+                  x="-60"
+                  y="-60"
+                  width="120"
+                  height="120"
+                  rx="10"
+                  fill="var(--white)"
+                  stroke="var(--navy)"
+                  stroke-width="4"
+                  vector-effect="non-scaling-stroke"></rect>
+                <g transform={ISO()} fill="none" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke">
+                  <path class="wi-coil" d={coil} stroke="var(--blue)" stroke-width="3.5" vector-effect="non-scaling-stroke"></path>
+                  <path d="M-21,-12 L-6,-4" stroke="var(--navy)" stroke-width="3" vector-effect="non-scaling-stroke"></path>
+                  <rect x="-8" y="-8" width="16" height="16" rx="3" fill="var(--navy)" stroke="none"></rect>
+                </g>
+              </g>
+            </g>
+
+            <!-- Printed top -->
+            <g class="wi-part" data-part="top" transform={`translate(0 ${Y.top})`}>
+              <g class="wi-part__body">
+                <g class="wi-halo">
+                  <path d={sil(LID_H)}></path>
+                  <ellipse cx={CX} cy={TAB.y} rx={TAB.rx} ry={TAB.ry}></ellipse>
+                </g>
+                <g class="wi-depth" transform="translate(0 7)">
+                  <path d={sil(LID_H)}></path>
+                </g>
+                <path class="wi-side" d={tabSide(LID_H)}></path>
+                <ellipse class="wi-face" cx={CX} cy={TAB.y} rx={TAB.rx} ry={TAB.ry}></ellipse>
+                <ellipse class="wi-hole" cx={CX} cy={TAB.y - 2} rx="12" ry="6"></ellipse>
+                <path class="wi-side" d={side(LID_H)}></path>
+                <ellipse class="wi-face" cx={CX} cy="0" rx={RX} ry={RY}></ellipse>
+                <ellipse cx={CX} cy="0" rx="128" ry="61" fill="none" stroke="var(--sky)" stroke-width="8"></ellipse>
+                <path d="M259.7,-20.9 A128,61 0 0 1 325.9,-55.3" fill="none" stroke="var(--white)" stroke-width="5" stroke-linecap="round"></path>
+                <!-- raised print: navy depth, then blue -->
+                <g transform="translate(0 4)">
+                  <g transform={`translate(${CX + 10} 0) scale(1.15 0.55)`} fill="none" stroke="var(--navy)" stroke-width="20" stroke-linecap="round">
+                    {waves.map((d) => <path d={d} />)}
+                  </g>
+                </g>
+                <g class="wi-print" transform={`translate(${CX + 10} 0) scale(1.15 0.55)`} fill="none" stroke="var(--blue)" stroke-width="20" stroke-linecap="round">
+                  {waves.map((d) => <path d={d} />)}
+                </g>
+              </g>
+            </g>
+
+            <!-- Ring + chain (threads through the top's tab) -->
+            <g class="wi-part" data-part="ring" transform={`translate(0 ${Y.ring})`}>
+              <g class="wi-part__body">
+                <g class="wi-halo">
+                  <ellipse cx={CX} cy="58" rx="46" ry="40" transform={`rotate(-12 ${CX} 58)`}></ellipse>
+                  <path d={`M${CX} 100 L${CX} 152`}></path>
+                </g>
+                <g transform={`rotate(-12 ${CX} 58)`}>
+                  <ellipse cx={CX} cy="58" rx="46" ry="40" fill="none" stroke="var(--navy)" stroke-width="18"></ellipse>
+                  <ellipse cx={CX} cy="58" rx="46" ry="40" fill="none" stroke="var(--wi-metal)" stroke-width="10"></ellipse>
+                  <path d="M343 40 A46 40 0 0 1 372 19" fill="none" stroke="var(--white)" stroke-width="3.5" stroke-linecap="round"></path>
+                </g>
+                <ellipse cx={CX} cy="106" rx="9" ry="15" fill="none" stroke="var(--navy)" stroke-width="11"></ellipse>
+                <ellipse cx={CX} cy="106" rx="9" ry="15" fill="none" stroke="var(--wi-metal)" stroke-width="5"></ellipse>
+                <rect x={CX - 6} y="116" width="12" height="26" rx="6" fill="var(--wi-metal)" stroke="var(--navy)" stroke-width="3.5"></rect>
+                <ellipse cx={CX} cy="150" rx="9" ry="15" fill="none" stroke="var(--navy)" stroke-width="11"></ellipse>
+                <ellipse cx={CX} cy="150" rx="9" ry="15" fill="none" stroke="var(--wi-metal)" stroke-width="5"></ellipse>
+              </g>
+            </g>
+
+            <!-- Number badges (phone layout only) -->
+            <g class="wi-badges" aria-hidden="true">
+              {
+                badges.map((b) => (
+                  <g class="wi-badge" data-for={callouts[b.n - 1].part}>
+                    <circle cx={b.x} cy={b.y} r="18" />
+                    <text x={b.x} y={b.y + 7} text-anchor="middle">
+                      {b.n}
+                    </text>
+                  </g>
+                ))
+              }
+            </g>
+          </svg>
+
+          <svg class="wi-arrows" viewBox="0 0 760 600" aria-hidden="true">
+            {
+              Object.entries(arrows).map(([part, ds]) => (
+                <g class="wi-arrow" data-for={part}>
+                  {ds.map((d) => (
+                    <path d={d} />
+                  ))}
+                </g>
+              ))
+            }
+          </svg>
+
+          <Burst class="wi-burst" points={13} depth={0.22}><span>No batteries!</span></Burst>
+        </div>
+
+        <p class="marker wi-hint" id="wi-hint">Tap a part to find it</p>
+
+        <ul class="wi-callouts">
+          {
+            callouts.map((c) => (
+              <li class:list={['wi-co', `wi-co--${c.side}`]} data-part={c.part} style={`--x:${c.x};--y:${c.y}`}>
+                <button type="button" class="wi-co__btn" data-part={c.part} aria-pressed="false">
+                  <span class="wi-co__num" aria-hidden="true">
+                    {c.n}
+                  </span>
+                  <span class="wi-co__words">
+                    <span class="wi-co__title marker">{c.title}</span>
+                    <span class="wi-co__text">{c.text}</span>
+                  </span>
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+      </figure>
+    </div>
+
+    <div id="how" class="wi-how">
+      <div class="wi-how__head">
+        <h3 class="title title--s wi-h3">How it works</h3>
+        <Doodle name="arrow" class="wi-how__loop" data-draw />
+      </div>
+
+      <ol class="wi-steps">
+        {
+          steps.map((s, i) => (
+            <li class="wi-step" data-step={i}>
+              <div class="wi-step__icon" aria-hidden="true">
+                {i === 0 && (
+                  <svg viewBox="0 0 140 124" class="wi-ic wi-ic--list">
+                    <g transform="rotate(-7 66 64)">
+                      <rect x="35" y="22" width="72" height="94" rx="12" fill="var(--navy)" />
+                      <rect x="29" y="16" width="72" height="94" rx="12" fill="var(--white)" stroke="var(--navy)" stroke-width="5" />
+                      <rect x="47" y="6" width="36" height="20" rx="7" fill="var(--blue)" stroke="var(--navy)" stroke-width="4.5" />
+                      <circle cx="65" cy="12" r="3" fill="var(--navy)" />
+                      <g fill="none" stroke="var(--navy)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+                        <path class="wi-tick" d="M41 46 L47 53 L58 39" />
+                        <path class="wi-ln" d="M66 47 L90 46" />
+                        <path class="wi-tick" d="M41 69 L47 76 L58 62" />
+                        <path class="wi-ln" d="M66 70 L88 69" />
+                        <path class="wi-tick" d="M41 92 L47 99 L58 85" />
+                        <path class="wi-ln" d="M66 93 L86 92" />
+                      </g>
+                    </g>
+                    <g class="wi-shout" fill="none" stroke="var(--navy)" stroke-width="4.5" stroke-linecap="round">
+                      <path d="M110 30 L122 16" />
+                      <path d="M114 46 L132 42" />
+                      <path d="M106 18 L109 4" />
+                    </g>
+                  </svg>
+                )}
+                {i === 1 && (
+                  <svg viewBox="0 0 140 124" class="wi-ic wi-ic--wifi">
+                    <g fill="none" stroke-linecap="round">
+                      {[66, 44, 22].map((r) => {
+                        const k = r * 0.7071;
+                        const d = `M${(68 - k).toFixed(1)} ${(100 - k).toFixed(1)} A${r} ${r} 0 0 1 ${(68 + k).toFixed(1)} ${(100 - k).toFixed(1)}`;
+                        return (
+                          <g class="wi-arc">
+                            <path d={d} stroke="var(--navy)" stroke-width="20" />
+                            <path d={d} stroke="var(--blue)" stroke-width="11" />
+                          </g>
+                        );
+                      })}
+                    </g>
+                    <circle cx="68" cy="100" r="11" fill="var(--blue)" stroke="var(--navy)" stroke-width="4.5" />
+                    <g class="wi-shout" fill="none" stroke="var(--navy)" stroke-width="4.5" stroke-linecap="round">
+                      <path d="M114 34 L126 20" />
+                      <path d="M118 50 L134 46" />
+                      <path d="M108 20 L110 6" />
+                    </g>
+                  </svg>
+                )}
+                {i === 2 && (
+                  <svg viewBox="0 0 140 124" class="wi-ic wi-ic--tap">
+                    <g class="wi-phone">
+                      <g transform="rotate(10 66 64)">
+                        <circle cx="104" cy="24" r="17" fill="var(--white)" stroke="var(--navy)" stroke-width="4.5" />
+                        <path d="M100 18 A8 8 0 0 1 100 30 M106 13 A15 15 0 0 1 106 35" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round" />
+                        <rect x="44" y="16" width="54" height="98" rx="12" fill="var(--navy)" />
+                        <rect x="38" y="10" width="54" height="98" rx="12" fill="var(--white)" stroke="var(--navy)" stroke-width="5" />
+                        <rect x="46" y="22" width="38" height="72" rx="5" fill="var(--sky)" stroke="var(--navy)" stroke-width="3" />
+                        <path d="M58 101 L72 101" stroke="var(--navy)" stroke-width="4" stroke-linecap="round" />
+                        <g class="wi-notif">
+                          <rect x="49" y="40" width="32" height="20" rx="7" fill="var(--white)" stroke="var(--navy)" stroke-width="3" />
+                          <path d="M55 50 L74 50" stroke="var(--blue)" stroke-width="4" stroke-linecap="round" />
+                        </g>
+                      </g>
+                    </g>
+                    <g class="wi-shout" fill="none" stroke="var(--navy)" stroke-width="4.5" stroke-linecap="round">
+                      <path d="M120 22 L134 12" />
+                      <path d="M124 38 L138 40" />
+                      <path d="M112 8 L116 -4" />
+                    </g>
+                  </svg>
+                )}
+              </div>
+
+              <Cloud class="wi-step__cloud">
+                <h4 class="wi-pill">
+                  <span class="wi-pill__in">
+                    {s.n}. {s.title}
+                  </span>
+                </h4>
+                <p class="wi-step__text">{s.text}</p>
+              </Cloud>
+
+              {i < steps.length - 1 && <Doodle name="arrow-right" class="wi-step__arrow" weight={7} />}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../../scripts/sections/what';
+</script>
+
+<style>
+  .whatitis {
+    --wi-side: oklch(0.86 0.04 258);
+    --wi-wall: oklch(0.72 0.08 262);
+    --wi-floor: var(--sky);
+    --wi-metal: oklch(0.86 0.025 260);
+    overflow: clip;
+  }
+
+  /* ---------- Part 1 layout ---------- */
+  .wi-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'intro' 'fig' 'more';
+    gap: clamp(28px, 4vw, 48px);
+  }
+  .wi-intro {
+    grid-area: intro;
+    position: relative;
+  }
+  .wi-more {
+    grid-area: more;
+    display: grid;
+    gap: 1em;
+    align-content: start;
+  }
+  .wi-fig {
+    grid-area: fig;
+    position: relative;
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+  }
+  @media (min-width: 760px) {
+    .wi-top {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas: 'intro more' 'fig fig';
+      column-gap: clamp(32px, 5vw, 64px);
+    }
+    .wi-more {
+      padding-top: 0.6em;
+    }
+  }
+  @media (min-width: 1200px) {
+    .wi-top {
+      grid-template-columns: minmax(0, 4.6fr) minmax(0, 7.4fr);
+      grid-template-areas: 'intro fig' 'more fig';
+      grid-template-rows: auto 1fr;
+      row-gap: 28px;
+    }
+    .wi-intro {
+      padding-top: 24px;
+    }
+    .wi-more {
+      padding-top: 0;
+    }
+  }
+
+  .wi-h2 {
+    color: var(--navy);
+  }
+  .wi-swoosh {
+    width: clamp(130px, 16vw, 190px);
+    color: var(--blue);
+    margin: 0.15em 0 0.9em 0.1em;
+  }
+  .wi-lede {
+    max-width: 30ch;
+    color: var(--navy);
+  }
+  .wi-aside {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    margin-top: 1.4em;
+    color: var(--blue);
+    font-size: var(--step-0);
+    rotate: -2.5deg;
+    transform-origin: left center;
+    max-width: max-content;
+  }
+  .wi-aside__waves {
+    width: 1.9em;
+    color: var(--navy);
+  }
+  .wi-more .prose {
+    color: var(--ink-soft);
+  }
+
+  /* ---------- The anatomy figure ---------- */
+  .wi-stage {
+    position: relative;
+    aspect-ratio: 760 / 600;
+  }
+  .wi-dots {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    width: 64%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    color: oklch(0.703 0.146 265.9 / 0.42);
+    mask-image: radial-gradient(circle, black 30%, transparent 70%);
+    pointer-events: none;
+  }
+  .wi-obj {
+    position: absolute;
+    top: 0;
+    left: 25%;
+    width: 50%;
+    height: 100%;
+    overflow: visible;
+  }
+  .wi-arrows {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .wi-arrow path {
+    fill: none;
+    stroke: var(--navy);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.2s;
+  }
+  .wi-arrow.is-active path {
+    stroke: var(--blue);
+  }
+
+  /* SVG part styling */
+  .wi-part {
+    cursor: pointer;
+  }
+  .wi-face {
+    fill: var(--white);
+    stroke: var(--navy);
+    stroke-width: 5;
+  }
+  .wi-side {
+    fill: var(--wi-side);
+    stroke: var(--navy);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+  .wi-depth {
+    fill: var(--navy);
+  }
+  .wi-hole {
+    fill: var(--navy);
+  }
+  .wi-halo,
+  .wi-halo * {
+    fill: none;
+    stroke: var(--pop);
+    stroke-width: 22;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  rect.wi-halo {
+    stroke-width: 16;
+  }
+  .wi-halo {
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .wi-part.is-active .wi-halo {
+    opacity: 1;
+  }
+  .wi-badges {
+    display: none;
+  }
+  .wi-badge circle {
+    fill: var(--navy);
+    stroke: var(--white);
+    stroke-width: 3.5;
+  }
+  .wi-badge text {
+    fill: var(--white);
+    font-family: var(--font-bubble);
+    font-size: 20px;
+  }
+  .wi-badge.is-active circle {
+    fill: var(--blue);
+  }
+
+  .wi-burst {
+    position: absolute;
+    left: 76%;
+    top: 78%;
+    width: clamp(112px, 16%, 132px);
+    rotate: 9deg;
+    font-size: clamp(0.95rem, 0.8rem + 0.4vw, 1.1rem);
+    pointer-events: none;
+  }
+  .wi-burst span {
+    display: block;
+    line-height: 1.02;
+  }
+
+  .wi-hint {
+    position: absolute;
+    left: 0;
+    top: 5%;
+    width: 25%;
+    color: var(--blue);
+    font-size: var(--step--1);
+    rotate: -4deg;
+    text-align: right;
+    text-wrap: balance;
+    pointer-events: none;
+  }
+
+  /* Callouts: marker notes around the drawing */
+  .wi-callouts {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .wi-co {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 27%;
+    pointer-events: auto;
+  }
+  .wi-co--l {
+    text-align: right;
+  }
+  .wi-co__btn {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 8px;
+    text-align: inherit;
+    border-radius: var(--r-s);
+    color: var(--navy);
+    transition: background-color 0.2s;
+  }
+  .wi-co__num {
+    display: none;
+  }
+  .wi-co__words {
+    display: block;
+  }
+  .wi-co__title {
+    display: inline;
+    font-size: var(--step-0);
+    padding: 0.05em 0.2em;
+    border-radius: 6px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .wi-co__text {
+    display: block;
+    margin-top: 0.25em;
+    font-size: var(--step--1);
+    line-height: 1.35;
+    color: var(--ink-soft);
+    font-weight: 500;
+    text-wrap: pretty;
+  }
+  @media (hover: hover) {
+    .wi-co__btn:hover .wi-co__title {
+      color: var(--blue);
+    }
+  }
+  .wi-co__btn[aria-pressed='true'] .wi-co__title {
+    background: var(--pop);
+    color: var(--navy);
+  }
+
+  /* Phone: numbered key below the drawing */
+  @media (max-width: 640px) {
+    .wi-stage {
+      aspect-ratio: 380 / 600;
+      max-width: 420px;
+      margin-inline: auto;
+    }
+    .wi-obj {
+      left: 0;
+      width: 100%;
+    }
+    .wi-arrows {
+      display: none;
+    }
+    .wi-badges {
+      display: inline;
+    }
+    .wi-dots {
+      width: 110%;
+    }
+    .wi-burst {
+      left: auto;
+      right: -2%;
+      top: 76%;
+      width: 108px;
+      font-size: 0.95rem;
+    }
+    .wi-hint {
+      position: static;
+      width: auto;
+      rotate: -1.5deg;
+      margin: 30px 0 10px;
+      text-align: left;
+    }
+    .wi-callouts {
+      position: static;
+      display: grid;
+      gap: 6px;
+    }
+    .wi-co {
+      position: static;
+      width: auto;
+      text-align: left;
+    }
+    .wi-co__btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 8px 10px 8px 6px;
+    }
+    .wi-co__num {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: var(--white);
+      font-family: var(--font-bubble);
+      font-size: 1.05rem;
+      line-height: 1;
+      border: 3px solid var(--white);
+      box-shadow: 0 0 0 2px var(--navy);
+      transition: background-color 0.2s;
+    }
+    .wi-co__btn[aria-pressed='true'] .wi-co__num {
+      background: var(--blue);
+    }
+  }
+
+  /* ---------- Part 2: the three steps ---------- */
+  .wi-how {
+    margin-top: clamp(72px, 10vw, 128px);
+  }
+  .wi-how__head {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 14px;
+  }
+  .wi-h3 {
+    color: var(--navy);
+    text-align: center;
+  }
+  .wi-how__loop {
+    width: 64px;
+    color: var(--blue);
+    translate: 0 30px;
+    scale: -1 1;
+  }
+
+  .wi-steps {
+    --gap: clamp(56px, 6.5vw, 96px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--gap);
+    margin-top: clamp(20px, 3vw, 36px);
+    counter-reset: none;
+  }
+  .wi-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .wi-step__icon {
+    position: relative;
+    align-self: center;
+    width: 44%;
+    margin-bottom: -13%;
+    translate: -6% 0;
+    z-index: 2;
+  }
+  .wi-ic {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .wi-step__cloud {
+    width: 100%;
+  }
+  .wi-step__cloud :global(.cloud__content) {
+    padding-top: 13%;
+    width: 70%;
+    align-self: start;
+    margin-top: 16%;
+  }
+  .wi-pill {
+    display: flex;
+    justify-content: center;
+    margin: 0 -10% 0.35em;
+  }
+  .wi-pill__in {
+    display: inline-block;
+    padding: 0.28em 0.75em 0.32em;
+    background: var(--navy);
+    color: var(--white);
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    font-size: clamp(1.1rem, 0.9rem + 0.8vw, 1.55rem);
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    border-radius: var(--r-pill);
+    border: 3px solid var(--white);
+    box-shadow:
+      0 0 0 3px var(--navy),
+      0 6px 0 3px var(--blue);
+    transform: skewX(-9deg);
+  }
+  .wi-step__text {
+    font-weight: 600;
+    font-size: clamp(0.95rem, 0.88rem + 0.25vw, 1.08rem);
+    line-height: 1.25;
+    color: var(--navy);
+    text-wrap: balance;
+    min-height: 2.5em;
+  }
+  .wi-step__arrow {
+    position: absolute;
+    top: 64%;
+    right: calc(var(--gap) * -0.92);
+    width: calc(var(--gap) * 0.84);
+    color: var(--navy);
+    z-index: 2;
+  }
+
+  /* Tablet: a zigzag down the page */
+  @media (max-width: 960px) {
+    .wi-steps {
+      --gap: 34px;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 70px;
+      max-width: 640px;
+      margin-inline: auto;
+    }
+    .wi-step {
+      width: min(380px, 62%);
+    }
+    .wi-step:nth-child(even) {
+      justify-self: end;
+    }
+    .wi-step__arrow {
+      top: auto;
+      right: auto;
+      left: 92%;
+      bottom: -62px;
+      width: 64px;
+      rotate: 40deg;
+    }
+    .wi-step:nth-child(even) .wi-step__arrow {
+      left: auto;
+      right: 92%;
+      rotate: 140deg;
+      scale: 1 -1;
+    }
+  }
+  /* Phone: straight down */
+  @media (max-width: 600px) {
+    .wi-steps {
+      row-gap: 64px;
+      max-width: 380px;
+    }
+    .wi-step,
+    .wi-step:nth-child(even) {
+      width: 100%;
+      justify-self: stretch;
+    }
+    .wi-step__arrow,
+    .wi-step:nth-child(even) .wi-step__arrow {
+      left: 50%;
+      right: auto;
+      bottom: -58px;
+      width: 52px;
+      margin-left: -26px;
+      rotate: 90deg;
+      scale: 1;
+    }
+  }
+</style>

@@ -1,0 +1,478 @@
+---
+/**
+ * FAQs: a bubbly accordion on native <details>/<summary> (works with JS off,
+ * keyboard and find-in-page for free), beside a wobbly question-mark
+ * character that turns into an exclamation mark while an answer is open.
+ * Motion lives in scripts/sections/faqs.ts.
+ */
+import { faqs, contact } from '../../data/site';
+import Doodle from '../Doodle.astro';
+
+const ig = contact.instagram.trim();
+const igHandle = ig ? ig.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').replace(/^@/, '') : '';
+const igHref = ig ? (/^https?:\/\//i.test(ig) ? ig : `https://instagram.com/${igHandle}`) : '';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<section id="faqs" class="section world-cloud faqs" aria-labelledby="faqs-title">
+  <div class="wrap faqs-grid">
+    <div class="faqs-aside">
+      <div class="faqs-head">
+        <h2 id="faqs-title" class="title title--xl extrude faqs-title" data-letters>FAQs</h2>
+        <p class="faqs-lede">Quick answers about the tap, the tech and ordering.</p>
+      </div>
+
+      <div class="faqs-buddy" aria-hidden="true">
+        <span class="faqs-mini faqs-mini--1 float">?</span>
+        <span class="faqs-mini faqs-mini--2 float">?</span>
+        <span class="faqs-mini faqs-mini--3 float">!</span>
+        <Doodle name="sparks" class="faqs-buddy__sparks" weight={6} />
+        <svg class="faqs-char" viewBox="0 0 200 270">
+          <g class="faqs-char__body">
+            <!-- question mark -->
+            <g class="faqs-char__q">
+              <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M58 86 C56 42 144 30 146 84 C148 120 100 124 100 162" stroke="var(--navy)" stroke-width="50" transform="translate(0 10)" />
+                <path d="M58 86 C56 42 144 30 146 84 C148 120 100 124 100 162" stroke="var(--navy)" stroke-width="50" />
+                <path d="M58 86 C56 42 144 30 146 84 C148 120 100 124 100 162" stroke="var(--blue)" stroke-width="36" />
+                <path d="M60 88 C58 78 59 70 63 63" stroke="var(--blue-soft)" stroke-width="8" />
+              </g>
+              <circle cx="100" cy="226" r="25" fill="var(--navy)" transform="translate(0 10)" />
+              <circle cx="100" cy="226" r="25" fill="var(--blue)" stroke="var(--navy)" stroke-width="7" />
+            </g>
+            <!-- exclamation mark (shown while an answer is open) -->
+            <g class="faqs-char__x" opacity="0">
+              <g fill="none" stroke-linecap="round">
+                <path d="M100 44 L100 160" stroke="var(--navy)" stroke-width="54" transform="translate(0 10)" />
+                <path d="M100 44 L100 160" stroke="var(--navy)" stroke-width="54" />
+                <path d="M100 44 L100 160" stroke="var(--blue)" stroke-width="40" />
+                <path d="M92 56 L92 92" stroke="var(--blue-soft)" stroke-width="8" />
+              </g>
+              <circle cx="100" cy="226" r="25" fill="var(--navy)" transform="translate(0 10)" />
+              <circle cx="100" cy="226" r="25" fill="var(--blue)" stroke="var(--navy)" stroke-width="7" />
+            </g>
+            <!-- face -->
+            <g class="faqs-char__face">
+              <g transform="translate(86 53)">
+                <g class="faqs-char__eye">
+                  <ellipse cx="0" cy="0" rx="10" ry="12" fill="var(--white)" stroke="var(--navy)" stroke-width="4" />
+                  <circle class="faqs-char__pupil" cx="2" cy="1" r="5" fill="var(--navy)" />
+                </g>
+              </g>
+              <g transform="translate(116 50)">
+                <g class="faqs-char__eye">
+                  <ellipse cx="0" cy="0" rx="10" ry="12" fill="var(--white)" stroke="var(--navy)" stroke-width="4" />
+                  <circle class="faqs-char__pupil" cx="2" cy="1" r="5" fill="var(--navy)" />
+                </g>
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="faqs-main">
+      <div class="faqs-list" data-faqs-list>
+        {
+          faqs.map((f, i) => (
+            <details class="faqs-item" id={`faq-${i + 1}`}>
+              <summary class="faqs-q">
+                <span class="faqs-q__text">{f.q}</span>
+                <span class="faqs-q__icon" aria-hidden="true" />
+              </summary>
+              <div class="faqs-a">
+                <p>{f.a}</p>
+              </div>
+            </details>
+          ))
+        }
+      </div>
+
+      <div class="faqs-stuck">
+        <svg class="faqs-stuck__doodle" viewBox="0 0 80 80" aria-hidden="true">
+          <g fill="none" stroke="var(--navy)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22 C12 16 16 12 22 12 L58 12 C64 12 68 16 68 22 L68 50 C68 56 64 60 58 60 L34 60 L20 70 L22 60 C16 60 12 56 12 50 Z" fill="var(--sky)" />
+            <path d="M24 26 L40 40 L56 26" />
+          </g>
+        </svg>
+        <div class="faqs-stuck__text">
+          <h3 class="title title--s">Still stuck?</h3>
+          <p>Send us your question and we'll help.</p>
+        </div>
+        <div class="faqs-stuck__actions">
+          <a class="btn btn--pop" href={`mailto:${contact.email}`}>
+            Ask us
+          </a>
+          {
+            igHandle && (
+              <a class="faqs-ig" href={igHref} rel="noopener" target="_blank">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5.5" />
+                  <circle cx="12" cy="12" r="4.2" />
+                  <circle cx="17.4" cy="6.6" r="0.6" fill="currentColor" />
+                </svg>
+                @{igHandle}
+                <span class="sr-only">on Instagram (opens in a new tab)</span>
+              </a>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</section>
+
+<script>
+  import '../../scripts/sections/faqs';
+</script>
+
+<style>
+  .faqs {
+    interpolate-size: allow-keywords;
+    overflow-x: clip;
+  }
+  .faqs-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(28px, 5vw, 48px);
+  }
+  @media (min-width: 920px) {
+    .faqs-grid {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: clamp(48px, 6vw, 96px);
+      align-items: start;
+    }
+    .faqs-aside {
+      position: sticky;
+      top: 120px;
+    }
+  }
+
+  /* ---------- Heading + buddy ---------- */
+  .faqs-aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 16px;
+  }
+  @media (min-width: 920px) {
+    .faqs-aside {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+    }
+  }
+  .faqs-title {
+    --ext-fill: var(--blue);
+  }
+  .faqs-lede {
+    margin-top: 0.7em;
+    font-size: var(--step-1);
+    line-height: 1.35;
+    font-weight: 500;
+    color: var(--ink-soft);
+    max-width: 22ch;
+    text-wrap: pretty;
+  }
+  .faqs-buddy {
+    position: relative;
+    width: clamp(110px, 30vw, 150px);
+    margin-right: 6px;
+  }
+  @media (min-width: 920px) {
+    .faqs-buddy {
+      width: clamp(170px, 17vw, 230px);
+      margin: 24px 0 0 clamp(40px, 6vw, 90px);
+    }
+  }
+  .faqs-char {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .faqs-char__body {
+    transform-box: view-box;
+    transform-origin: 100px 250px;
+  }
+  .faqs-buddy__sparks {
+    position: absolute;
+    width: 30%;
+    top: -14%;
+    right: -14%;
+    rotate: 30deg;
+    color: var(--blue);
+  }
+  .faqs-mini {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 30%;
+    aspect-ratio: 1;
+    font-family: var(--font-bubble);
+    font-size: clamp(0.95rem, 2.4vw, 1.5rem);
+    line-height: 1;
+    color: var(--navy);
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: 50%;
+    box-shadow: 3px 4px 0 var(--navy);
+  }
+  .faqs-mini--1 {
+    left: -38%;
+    top: 12%;
+    --float-delay: -1.2s;
+    --float-range: 7px;
+    --float-tilt: 8deg;
+  }
+  .faqs-mini--2 {
+    left: -18%;
+    bottom: 6%;
+    width: 22%;
+    font-size: clamp(0.8rem, 1.8vw, 1.1rem);
+    background: var(--sky);
+    --float-delay: -3s;
+    --float-dur: 4.2s;
+  }
+  .faqs-mini--3 {
+    right: -24%;
+    top: 46%;
+    width: 24%;
+    background: var(--pop);
+    --float-delay: -2.1s;
+    --float-dur: 5.6s;
+    --float-tilt: -6deg;
+  }
+  @media (max-width: 919px) {
+    .faqs-mini--1 {
+      left: -34%;
+      top: 2%;
+    }
+    .faqs-mini--3 {
+      right: -12%;
+    }
+  }
+  .faqs.is-off .float {
+    animation-play-state: paused;
+  }
+
+  /* ---------- Accordion ---------- */
+  .faqs-list {
+    display: grid;
+    gap: 14px;
+  }
+  .faqs-item {
+    border-radius: 28px;
+  }
+  .faqs-q {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 64px;
+    padding: 14px 14px 14px clamp(18px, 3vw, 26px);
+    list-style: none;
+    cursor: pointer;
+    background: var(--white);
+    color: var(--navy);
+    border: var(--line) solid var(--navy);
+    border-radius: 28px;
+    box-shadow: 0 5px 0 var(--navy);
+    transition:
+      background-color 0.25s,
+      translate 0.3s var(--ease-pop),
+      box-shadow 0.3s var(--ease-pop),
+      scale 0.35s var(--ease-spring);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .faqs-q::-webkit-details-marker {
+    display: none;
+  }
+  .faqs-q::marker {
+    content: '';
+  }
+  .faqs-q:focus-visible {
+    outline-offset: 4px;
+    border-radius: 28px;
+  }
+  @media (hover: hover) {
+    .faqs-q:hover {
+      translate: 0 -2px;
+      box-shadow: 0 7px 0 var(--navy);
+    }
+  }
+  .faqs-q:active {
+    scale: 0.985 0.94;
+    translate: 0 3px;
+    box-shadow: 0 2px 0 var(--navy);
+    transition-duration: 0.08s;
+  }
+  .faqs-q.is-jelly {
+    animation: faqs-jelly 0.65s var(--ease-out);
+  }
+  @keyframes faqs-jelly {
+    0% {
+      scale: 1.05 0.9;
+    }
+    30% {
+      scale: 0.97 1.05;
+    }
+    55% {
+      scale: 1.02 0.98;
+    }
+    80% {
+      scale: 0.995 1.01;
+    }
+    100% {
+      scale: 1 1;
+    }
+  }
+  .faqs-q__text {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-bubble);
+    font-size: clamp(1.08rem, 0.98rem + 0.45vw, 1.35rem);
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    text-wrap: pretty;
+  }
+  .faqs-q__icon {
+    position: relative;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--sky);
+    border: var(--line) solid var(--navy);
+    transition:
+      rotate 0.6s var(--ease-spring),
+      background-color 0.25s;
+  }
+  .faqs-q__icon::before,
+  .faqs-q__icon::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    height: 5px;
+    margin: -2.5px 0 0 -9px;
+    border-radius: 4px;
+    background: var(--navy);
+  }
+  .faqs-q__icon::after {
+    rotate: 90deg;
+  }
+
+  /* open: sticker lift + the plus spins into a cross */
+  .faqs-item[open] > .faqs-q {
+    background: var(--sky);
+    translate: -3px -3px;
+    box-shadow: 7px 8px 0 var(--navy);
+  }
+  .faqs-item[open] > .faqs-q:active {
+    translate: 0 2px;
+    box-shadow: 2px 2px 0 var(--navy);
+  }
+  .faqs-item[open] .faqs-q__icon {
+    rotate: 225deg;
+    background: var(--pop);
+  }
+
+  /* height animation where supported (instant elsewhere) */
+  .faqs-item::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 0.45s var(--ease-out),
+      content-visibility 0.45s allow-discrete;
+  }
+  .faqs-item[open]::details-content {
+    block-size: auto;
+  }
+
+  .faqs-a {
+    padding: 16px 10px 12px clamp(14px, 3vw, 28px);
+  }
+  .faqs-a p {
+    position: relative;
+    max-width: 60ch;
+    padding: 16px clamp(16px, 2.5vw, 24px) 18px;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: 6px 22px 22px 22px;
+    box-shadow: 0 4px 0 var(--navy);
+    color: var(--ink-soft);
+    font-size: var(--step-0);
+    line-height: 1.55;
+    transform-origin: 24px 0;
+    text-wrap: pretty;
+  }
+  .faqs-item[open] .faqs-a p {
+    animation: faqs-answer 0.55s var(--ease-pop) both;
+  }
+  @keyframes faqs-answer {
+    from {
+      opacity: 0;
+      translate: 0 -10px;
+      scale: 0.9;
+    }
+  }
+
+  /* ---------- Still stuck ---------- */
+  .faqs-stuck {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px 18px;
+    margin-top: clamp(32px, 5vw, 48px);
+    padding: clamp(18px, 3vw, 26px);
+    border: var(--line) dashed var(--navy);
+    border-radius: 28px;
+  }
+  .faqs-stuck__doodle {
+    width: clamp(54px, 9vw, 72px);
+    rotate: -8deg;
+  }
+  .faqs-stuck__text p {
+    margin-top: 4px;
+    color: var(--ink-soft);
+  }
+  .faqs-stuck__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+  @media (min-width: 620px) {
+    .faqs-stuck {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .faqs-stuck__actions {
+      grid-column: auto;
+    }
+  }
+  .faqs-ig {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--navy);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .faqs-ig:hover {
+    color: var(--blue-deep);
+  }
+</style>
