@@ -324,6 +324,12 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
     </div>
 
     <!-- ============ Picker ============ -->
+    <p class="uses__swipe marker" aria-hidden="true" data-swipe>
+      swipe for more
+      <svg viewBox="0 0 34 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 8 C10 6 18 7 30 8 M23 2 L31 8 L23 14" />
+      </svg>
+    </p>
     <div class="uses__picker">
       {
         groups.map((g) => (
@@ -380,6 +386,10 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
         <span data-info-need>{first.need}</span>
       </p>
       <p class="sr-only" data-info-sr>The phone shows {first.demo.app}: {first.demo.title}. {first.demo.line}.</p>
+    </div>
+
+    <div class="uses__pitches">
+      {groups.map((g) => <p>{g.pitch}</p>)}
     </div>
 
     <div class="uses__cta">
@@ -451,7 +461,7 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
     display: grid;
     gap: clamp(28px, 4vw, 44px);
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'head' 'main' 'info' 'cta';
+    grid-template-areas: 'head' 'main' 'info' 'pitches' 'cta';
   }
   .uses__head {
     grid-area: head;
@@ -473,6 +483,20 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
   }
   .uses__cta {
     grid-area: cta;
+  }
+  /* Phones only: sits on the rail's title row until the rail has been swiped. */
+  .uses__swipe {
+    display: none;
+  }
+  /* Phones only: the two pitch lines, which the chip rail has no room for. */
+  .uses__pitches {
+    grid-area: pitches;
+    display: none;
+    gap: 0.7em;
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--fg-soft);
+    text-wrap: pretty;
   }
 
   /* ---------------------------------------------------------------- head */
@@ -502,12 +526,8 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
 
   /* ---------------------------------------------------------------- stage */
   .uses__stagewrap {
-    position: sticky;
-    top: 82px;
+    position: relative;
     z-index: 3;
-    margin-inline: calc(var(--gutter) * -1);
-    padding: 10px var(--gutter) 14px;
-    background: var(--navy);
   }
   .uses-stage {
     --pw: clamp(140px, 40vw, 210px);
@@ -1125,6 +1145,14 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
   .uses-kc:active {
     cursor: grabbing;
   }
+  .uses:global(.is-touch) .uses-kc {
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  /* A filter on a swaying element is repainted every frame; too heavy for phones. */
+  .uses:global(.is-touch) .uses-kc :global(.kc) {
+    filter: none;
+  }
   .uses-kc :global(.kc) {
     filter: drop-shadow(5px 6px 0 oklch(0.306 0.123 263.4 / 0.22));
   }
@@ -1236,6 +1264,68 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
     width: 22px;
   }
   @media (max-width: 599px) {
+    /* One swipeable row of chips right under the phone, so picking a use and
+       seeing the tap both happen on one screen with no page scrolling. */
+    .uses__main {
+      gap: 14px;
+    }
+    .uses__picker {
+      display: flex;
+      gap: 22px;
+      margin-inline: calc(var(--gutter) * -1);
+      padding: 4px 44px 14px var(--gutter);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+    }
+    .uses__picker::-webkit-scrollbar {
+      display: none;
+    }
+    .uses__swipe {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      justify-self: end;
+      position: relative;
+      z-index: 1;
+      /* overlap the rail's title row instead of taking a row of its own */
+      margin-bottom: calc(-1.15em - 18px);
+      font-size: 0.78rem;
+      color: var(--blue-soft);
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    .uses__swipe svg {
+      width: 26px;
+    }
+    .uses__swipe[data-done] {
+      opacity: 0;
+    }
+    .uses-group {
+      flex: none;
+    }
+    .uses-group__title {
+      font-size: var(--step-0);
+      margin-bottom: 8px;
+    }
+    .uses-group__swoosh,
+    .uses-group__pitch {
+      display: none;
+    }
+    .uses-opts {
+      flex-wrap: nowrap;
+    }
+    .uses-opt {
+      flex: none;
+      scroll-snap-align: start;
+    }
+    .uses__pitches {
+      display: grid;
+    }
     .uses-opts {
       gap: 10px 8px;
     }
@@ -1328,6 +1418,12 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
   }
 
   /* ---------------------------------------------------------------- larger */
+  @media (min-width: 600px) and (max-width: 959px) {
+    .uses__picker {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+  }
   @media (min-width: 600px) {
     .uses-stage {
       --pw: clamp(180px, 30vw, 230px);
@@ -1372,10 +1468,8 @@ const star = 'M16 3.8 L19.6 11.4 L27.8 12.4 L21.8 18 L23.4 26.2 L16 22.2 L8.6 26
     .uses__stagewrap {
       grid-area: stage;
       align-self: start;
+      position: sticky;
       top: max(104px, calc(50vh - 250px));
-      margin: 0;
-      padding: 0;
-      background: none;
     }
     .uses-stage {
       --pw: 216px;

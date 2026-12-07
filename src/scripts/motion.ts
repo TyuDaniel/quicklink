@@ -24,6 +24,28 @@ import { CustomEase } from 'gsap/CustomEase';
 
 gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, SplitText, CustomEase);
 
+// Phone browsers resize the window every time the address bar slides away or back.
+// Without this, every scroll animation re-measures mid-scroll and the page jumps.
+ScrollTrigger.config({ ignoreMobileResize: true });
+
+/**
+ * Run a callback when the viewport WIDTH changes (rotation, real window resize).
+ * Height-only changes are the phone's address bar and must not reset anything.
+ */
+export function onWidthChange(fn: () => void, wait = 200) {
+  let w = window.innerWidth;
+  let timer = 0;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === w) return;
+    w = window.innerWidth;
+    clearTimeout(timer);
+    timer = window.setTimeout(fn, wait);
+  });
+}
+
+/** True on phones and tablets, where a finger on the screen usually means "scroll". */
+export const touchFirst = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+
 export const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** The brand's eases. "bubble" overshoots like a balloon settling. */

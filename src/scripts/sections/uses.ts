@@ -6,7 +6,7 @@
  * notification drops in and grows into that use's result screen.
  * Everything restarts cleanly if another use is picked mid-tap.
  */
-import { gsap, ScrollTrigger, reduced, EASE, sparks, ripple } from '../motion';
+import { gsap, ScrollTrigger, reduced, EASE, sparks, ripple, onWidthChange, touchFirst } from '../motion';
 import { Draggable } from 'gsap/Draggable';
 
 gsap.registerPlugin(Draggable);
@@ -42,6 +42,24 @@ export function initUses(root: HTMLElement) {
     sr: q('[data-info-sr]'),
   };
   const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="uses-pick"]'));
+
+  // Phones show the uses as one swipeable row: keep the chosen chip in view.
+  const rail = q('.uses__picker');
+  const swipeHint = q('[data-swipe]');
+  rail.addEventListener('scroll', () => swipeHint.toggleAttribute('data-done', rail.scrollLeft > 24), { passive: true });
+  radios.forEach((r) =>
+    r.addEventListener('change', () => {
+      if (rail.scrollWidth <= rail.clientWidth + 4) return;
+      const chip = r.closest<HTMLElement>('.uses-opt');
+      if (!chip) return;
+      const c = chip.getBoundingClientRect();
+      const b = rail.getBoundingClientRect();
+      rail.scrollTo({
+        left: rail.scrollLeft + c.left - b.left - (b.width - c.width) / 2,
+        behavior: reduced ? 'auto' : 'smooth',
+      });
+    }),
+  );
   const screens = new Map<string, HTMLElement>();
   root.querySelectorAll<HTMLElement>('[data-screen]').forEach((el) => screens.set(el.dataset.screen!, el));
 
@@ -229,8 +247,19 @@ export function initUses(root: HTMLElement) {
   });
 
   /* ---------- drag the keychain onto the phone ---------- */
+  // Touch screens: no dragging. A draggable keychain swallows the swipe when
+  // someone is only trying to scroll past. Tapping it (or any use) still plays the tap.
+  if (touchFirst) {
+    root.classList.add('is-touch');
+    hint.textContent = 'tap me!';
+    kc.addEventListener('click', () => {
+      interacted = true;
+      hint.hidden = true;
+      play(current());
+    });
+  }
   let lastX = 0;
-  Draggable.create(kc, {
+  if (!touchFirst) Draggable.create(kc, {
     type: 'x,y',
     zIndexBoost: false,
     minimumMovement: 4,
@@ -303,8 +332,8 @@ export function initUses(root: HTMLElement) {
     },
   });
 
-  // Keep the keychain at rest if the layout changes size.
-  window.addEventListener('resize', () => {
+  // Keep the keychain at rest if the layout changes width (not on address-bar resizes).
+  onWidthChange(() => {
     if (!busy()) gsap.set(kc, { x: 0, y: 0, rotation: 0 });
   });
 }

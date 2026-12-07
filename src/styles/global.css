@@ -235,6 +235,14 @@ a {
     rotate: 360deg;
   }
 }
+/* Phones and tablets: keep the burst still. Spinning it means a GPU layer over
+   twice the screen height at 3x pixel density, which stutters and flickers on scroll. */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .sunburst::before {
+    animation: none;
+    width: max(220vw, 220lvh);
+  }
+}
 
 /* Halftone texture for any surface: add .halftone to a positioned element */
 .halftone {

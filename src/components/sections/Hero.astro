@@ -278,7 +278,8 @@ const bubbles = [
     top: calc(var(--kc-w) * -0.06);
     width: var(--kc-w);
     pointer-events: none;
-    touch-action: none;
+    /* A sideways swipe flicks the keychain; an up/down swipe still scrolls the page. */
+    touch-action: pan-y;
     -webkit-tap-highlight-color: transparent;
     border-radius: 50%;
   }

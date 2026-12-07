@@ -8,7 +8,7 @@
  *   - eight drifting soap bubbles that pop on hover / tap and respawn
  * Under prefers-reduced-motion the keychains hang still (CSS rest angles).
  */
-import { gsap, reduced, ready, EASE, sparks, ripple } from '../motion';
+import { gsap, reduced, ready, EASE, sparks, ripple, onWidthChange } from '../motion';
 
 const DEG = 180 / Math.PI;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -381,13 +381,10 @@ export function initHero() {
 
     bubs.forEach((b) => launch(b, true));
 
-    let resizeTimer = 0;
-    window.addEventListener('resize', () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        measure();
-        bubs.forEach((b) => launch(b, true));
-      }, 200);
+    // Width changes only: the phone address bar resizes the window on every scroll.
+    onWidthChange(() => {
+      measure();
+      bubs.forEach((b) => launch(b, true));
     });
 
     /* ------------------------------------------------------------------

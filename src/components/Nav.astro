@@ -77,10 +77,14 @@ import { nav } from '../data/site';
   window.addEventListener(
     'scroll',
     () => {
-      const y = window.scrollY;
+      // Clamp: iOS rubber-banding reports positions past both ends of the page.
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.min(Math.max(window.scrollY, 0), max);
       if (!header) return;
-      header.toggleAttribute('data-tucked', y > last && y > 400);
       header.toggleAttribute('data-scrolled', y > 24);
+      // Only change direction after a real move, so a resting thumb doesn't make the bar flicker.
+      if (Math.abs(y - last) < 12) return;
+      header.toggleAttribute('data-tucked', y > last && y > 400);
       last = y;
     },
     { passive: true },
