@@ -2,13 +2,14 @@
 /**
  * The Quick Link keychain, drawn in the poster's comic style.
  *
- *   <Keychain face="logo" />   the "Quick Link" face
- *   <Keychain face="nfc" />    the tap-waves face
+ *   <Keychain face="logo" />   the "Quick Link" logo face (the real logo, as an image)
+ *   <Keychain face="nfc" />    the contactless symbol face (four arcs)
  *
  * Size it with CSS width on the root (it keeps its 300:540 shape).
  * Recolour with CSS variables on the root or any parent:
  *   --kc-body   disc plastic        (default white)
- *   --kc-print  raised design       (default brand blue)
+ *   --kc-print  raised design       (default brand blue; recolours the contactless
+ *               symbol only: the logo face is an image and keeps its own blues)
  *   --kc-shade  rim shading         (default sky)
  *   --kc-metal  ring + chain        (default silver)
  *
@@ -16,9 +17,12 @@
  *   .kc__swing   everything, pivots at the top of the ring   -> pendulum swing
  *   .kc__disc    disc only, pivots at the chain hole          -> secondary sway
  *   .kc__face    the printed design                            -> swap / pop
- *   .kc__waves path  the three NFC arcs (face="nfc")           -> pulse on tap
+ *   .kc__waves path  the four contactless arcs, inner first (face="nfc") -> pulse on tap
  *   .kc__ring / .kc__chain
  */
+import { getImage } from 'astro:assets';
+import logo from '../assets/brand/logo.png';
+
 interface Props {
   face?: 'logo' | 'nfc';
   class?: string;
@@ -30,6 +34,11 @@ interface Props {
 }
 const { face = 'logo', class: cls = '', label, discOnly = false, ...rest } = Astro.props;
 const viewBox = discOnly ? '10 204 280 318' : '0 0 300 540';
+
+// Logo face: the real logo, centred in the raised rim (r 107 at 150,376).
+const LOGO_W = 166;
+const LOGO_H = Math.round(((LOGO_W * logo.height) / logo.width) * 10) / 10;
+const logoImg = face === 'logo' ? await getImage({ src: logo, width: 480, format: 'webp', quality: 82 }) : null;
 ---
 
 <svg
@@ -78,15 +87,22 @@ const viewBox = discOnly ? '10 204 280 318' : '0 0 300 540';
       <g class="kc__face">
         {
           face === 'nfc' ? (
-            <g class="kc__waves" fill="none" stroke="var(--kc-print)" stroke-width="21" stroke-linecap="round">
-              <path d="M118.3 355.9 A30 30 0 0 1 118.3 396.1" />
-              <path d="M139.1 337.2 A58 58 0 0 1 139.1 414.8" />
-              <path d="M159.9 318.5 A86 86 0 0 1 159.9 433.5" />
+            <g class="kc__waves" fill="none" stroke="var(--kc-print)" stroke-width="16" stroke-linecap="round">
+              <path d="M113.3 361.3 A22 22 0 0 1 113.3 390.7" />
+              <path d="M130.4 345.9 A45 45 0 0 1 130.4 406.1" />
+              <path d="M147.5 330.5 A68 68 0 0 1 147.5 421.5" />
+              <path d="M164.6 315.1 A91 91 0 0 1 164.6 436.9" />
             </g>
           ) : (
-            <g class="kc__logo" transform="rotate(-16 150 376)">
-              <text x="150" y="368" text-anchor="middle">Quick</text>
-              <text x="158" y="424" text-anchor="middle">Link</text>
+            <g class="kc__logo" transform="rotate(-14 150 376)">
+              <image
+                href={logoImg!.src}
+                x={150 - LOGO_W / 2}
+                y={376 - LOGO_H / 2}
+                width={LOGO_W}
+                height={LOGO_H}
+                preserveAspectRatio="xMidYMid meet"
+              />
             </g>
           )
         }
@@ -130,11 +146,5 @@ const viewBox = discOnly ? '10 204 280 318' : '0 0 300 540';
   .kc__face {
     transform-box: view-box;
     transform-origin: 150px 376px;
-  }
-  .kc__logo text {
-    font-family: var(--font-bubble);
-    font-size: 60px;
-    fill: var(--kc-print);
-    letter-spacing: 0.5px;
   }
 </style>

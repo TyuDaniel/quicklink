@@ -1,7 +1,7 @@
 /**
  * Footer choreography.
- *  - The wordmark letters bounce up one by one, then the keychain drops onto
- *    the "k" and swings to rest.
+ *  - The logo squishes up out of the floor and jellies to rest, then the
+ *    keychain drops onto its "k" and swings to rest.
  *  - The keychain is a damped pendulum: hover pushes it the way the pointer
  *    moves, a tap or Enter gives it a good shove. The disc lags behind.
  *  - The marquee pauses off screen (CSS handles hover + reduced motion).
@@ -26,7 +26,7 @@ ready(() => {
   const btn = root.querySelector<HTMLButtonElement>('[data-footer-kc]');
   const swing = btn?.querySelector<SVGGElement>('.kc__swing');
   const disc = btn?.querySelector<SVGGElement>('.kc__disc');
-  const chars = root.querySelectorAll('.footer-wm .wm__ch');
+  const mark = root.querySelector<HTMLElement>('.footer-wm__mark');
 
   /* ---------- Pendulum ---------- */
   let angle = 0; // degrees
@@ -86,17 +86,17 @@ ready(() => {
   const tl = gsap.timeline({
     scrollTrigger: { trigger: root.querySelector('.footer-wm'), start: 'top 85%', once: true },
   });
-  if (chars.length) {
-    tl.from(chars, {
-      yPercent: 60,
-      scaleY: 0.4,
-      scaleX: 1.3,
-      opacity: 0,
+  if (mark) {
+    tl.from(mark, {
+      yPercent: 28,
+      scaleY: 0.5,
+      scaleX: 1.18,
+      rotation: -4,
       transformOrigin: '50% 100%',
-      duration: 0.8,
+      duration: 0.95,
       ease: EASE.jelly,
-      stagger: 0.05,
-    });
+      clearProps: 'transform',
+    }).from(mark, { opacity: 0, duration: 0.18, ease: 'none' }, 0);
   }
   if (btn) {
     tl.from(btn, { y: -120, opacity: 0, duration: 0.45, ease: 'power3.in' }, 0.35).add(() => push(160), '>');

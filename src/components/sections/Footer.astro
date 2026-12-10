@@ -1,6 +1,7 @@
 ---
 /**
- * Footer: giant wordmark with a keychain hanging off the "k" (swing it),
+ * Footer: the giant logo (sticker cut) with a keychain hooked onto the "k"
+ * of "Quick" (swing it),
  * the sign-off in marker, a slow marquee of the seven uses, links,
  * small print and a hopping back-to-top button.
  * Motion lives in scripts/sections/footer.ts.
@@ -21,7 +22,7 @@ const taglineBits = brand.tagline.split(/(?<=[.!?])\s+/);
   <div class="wrap footer-top">
     <div class="footer-brand">
       <div class="footer-wm">
-        <Wordmark halo class="footer-wm__mark" />
+        <Wordmark halo class="footer-wm__mark" sizes="(max-width: 800px) 76vw, 605px" />
         <button class="footer-kc" type="button" aria-label="Give the keychain a swing" data-footer-kc>
           <Keychain face="nfc" class="footer-kc__svg" />
         </button>
@@ -45,9 +46,10 @@ const taglineBits = brand.tagline.split(/(?<=[.!?])\s+/);
                 <svg class="footer-marquee__sep" viewBox="0 0 80 90" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round">
                   {i % 2 === 0 ? (
                     <>
-                      <path d="M14 30 A20 20 0 0 1 14 60" />
-                      <path d="M30 16 A38 38 0 0 1 30 74" />
-                      <path d="M46 4 A56 56 0 0 1 46 86" />
+                      <path d="M15.6 35.1 A16 16 0 0 1 15.6 54.9" />
+                      <path d="M29.8 24.1 A34 34 0 0 1 29.8 65.9" />
+                      <path d="M44 13 A52 52 0 0 1 44 77" />
+                      <path d="M58.2 1.9 A70 70 0 0 1 58.2 88.1" />
                     </>
                   ) : (
                     <>
@@ -148,13 +150,16 @@ const taglineBits = brand.tagline.split(/(?<=[.!?])\s+/);
     line-height: 1;
   }
   .footer-wm__mark {
-    display: flex;
+    /* the logo image: 2.7em wide, 1.93em tall */
+    display: block;
     font-size: 1em;
   }
   .footer-kc {
+    /* the ring (centre at 50% / 20.7% of the keychain's width) loops over the
+       tip of the k's upper arm: 93% across, 23% down the logo box */
     position: absolute;
-    top: 0.14em;
-    left: calc(100% - 0.42em);
+    top: 0.31em;
+    left: 2.18em;
     width: 0.66em;
     padding: 0;
     border-radius: 0.1em;

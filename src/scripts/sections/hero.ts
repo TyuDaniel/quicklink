@@ -52,7 +52,8 @@ export function initHero() {
     const panel = hero.querySelector<HTMLElement>('[data-hero-panel]')!;
     const hang = hero.querySelector<HTMLElement>('[data-hero-hang]')!;
     const peg = hero.querySelector<HTMLElement>('.hero-peg');
-    const chars = Array.from(hero.querySelectorAll<HTMLElement>('.wm__ch'));
+    const logo = hero.querySelector<HTMLElement>('[data-hero-logo]');
+    const ring = hero.querySelector<HTMLElement>('[data-hero-ring]');
     const caps = Array.from(hero.querySelectorAll<HTMLElement>('[data-hero-cap]'));
     const inks = Array.from(hero.querySelectorAll<SVGElement>('[data-hero-ink]'));
     const lede = hero.querySelector<HTMLElement>('[data-hero-lede]');
@@ -396,15 +397,30 @@ export function initHero() {
     intro.from(panel, { scale: 0.88, y: 50, duration: 0.6, transformOrigin: '50% 70%', clearProps: 'transform' }, 0);
     intro.from(panel, { opacity: 0, duration: 0.2, ease: 'power1.out' }, 0);
 
-    // wordmark: each letter falls, squashes on landing, jellies upright
-    chars.forEach((ch, i) => {
-      const at = 0.1 + i * 0.055;
+    // logo: stamped on like a sticker. It drops in stretched and tilted,
+    // squashes on landing, throws a white flash ring, then jellies upright.
+    if (logo) {
+      const at = 0.12;
+      const land = at + 0.3;
       intro
-        .fromTo(ch, { yPercent: -160, scaleX: 0.78, scaleY: 1.32 }, { yPercent: 0, duration: 0.3, ease: 'power2.in', immediateRender: true }, at)
-        .from(ch, { opacity: 0, duration: 0.12, ease: 'none' }, at)
-        .to(ch, { scaleX: 1.24, scaleY: 0.74, duration: 0.07, ease: 'power1.out' }, at + 0.3)
-        .to(ch, { scaleX: 1, scaleY: 1, duration: 0.6, ease: EASE.jelly }, at + 0.37);
-    });
+        .fromTo(
+          logo,
+          { yPercent: -85, rotation: -13, scaleX: 0.8, scaleY: 1.28, transformOrigin: '50% 88%' },
+          { yPercent: 0, rotation: 3, duration: 0.3, ease: 'power2.in', immediateRender: true },
+          at,
+        )
+        .from(logo, { opacity: 0, duration: 0.12, ease: 'none' }, at)
+        .to(logo, { scaleX: 1.16, scaleY: 0.78, duration: 0.07, ease: 'power1.out' }, land)
+        .to(logo, { scaleX: 1, scaleY: 1, rotation: 0, duration: 0.75, ease: EASE.jelly, clearProps: 'transform' }, land + 0.07);
+      if (ring) {
+        intro.fromTo(
+          ring,
+          { scale: 0.35, opacity: 0.95 },
+          { scale: 1.15, opacity: 0, duration: 0.55, ease: 'expo.out', clearProps: 'transform' },
+          land,
+        );
+      }
+    }
 
     // the peg pops, then both keychains drop onto it and start swinging
     if (peg) intro.from(peg, { scale: 0, duration: 0.4 }, 0.4);

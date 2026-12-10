@@ -10,7 +10,7 @@
  *   <Doodle name="zap" />     jagged comic burst outline
  *   <Doodle name="star" />    four-point sparkle
  *   <Doodle name="squiggle" /> wavy line
- *   <Doodle name="waves" />   NFC tap waves
+ *   <Doodle name="waves" />   the contactless symbol (four arcs)
  *   <Doodle name="heart" />   small heart
  *
  * Size with CSS width. Add data-draw to make it ink itself in on scroll.
@@ -62,7 +62,7 @@ const art: Record<string, { box: string; d: string[] }> = {
   },
   waves: {
     box: '0 0 80 90',
-    d: ['M14 30 A20 20 0 0 1 14 60', 'M30 16 A38 38 0 0 1 30 74', 'M46 4 A56 56 0 0 1 46 86'],
+    d: ['M15.6 35.1 A16 16 0 0 1 15.6 54.9', 'M29.8 24.1 A34 34 0 0 1 29.8 65.9', 'M44 13 A52 52 0 0 1 44 77', 'M58.2 1.9 A70 70 0 0 1 58.2 88.1'],
   },
   heart: {
     box: '0 0 60 56',

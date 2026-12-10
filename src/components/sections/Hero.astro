@@ -2,8 +2,8 @@
 /**
  * HERO: the top half of the poster, alive.
  *
- * Sunburst world, the big sky panel with the wordmark breaking out over its
- * top-left edge, marker captions, and the star: two keychains hanging from one
+ * Sunburst world, the big sky panel with the logo (sticker cut) breaking out
+ * over its top-left edge, marker captions, and the star: two keychains hanging from one
  * peg with spring-damped pendulum physics (see scripts/sections/hero.ts).
  *
  * Everything is visible and laid out with JS off. JS only adds motion:
@@ -43,13 +43,14 @@ const bubbles = [
   <div class="wrap hero-wrap">
     <div class="hero-panel" data-hero-panel>
       <div class="hero-wm" data-hero-wm>
-        <Wordmark as="h1" halo class="hero-wordmark" />
+        <span class="hero-wm__ring" aria-hidden="true" data-hero-ring></span>
+        <Wordmark as="h1" halo eager class="hero-wordmark" sizes="(max-width: 640px) 60vw, (max-width: 900px) 41vw, 29vw" data-hero-logo />
       </div>
 
       <div class="hero-stage" data-hero-stage>
         <div class="hero-hang" data-hero-hang>
           <Doodle name="sparks" class="hero-shout" weight={6} data-hero-ink />
-          <button class="hero-kc hero-kc--back" type="button" aria-label="Tap the keychain with the tap waves" data-hero-kc="back">
+          <button class="hero-kc hero-kc--back" type="button" aria-label="Tap the keychain with the contactless symbol" data-hero-kc="back">
             <Keychain face="nfc" />
           </button>
           <button class="hero-kc hero-kc--front" type="button" aria-label="Tap the Quick Link logo keychain" data-hero-kc="front">
@@ -148,10 +149,26 @@ const bubbles = [
     z-index: 3;
     margin-top: calc(var(--wm-size) * -0.5);
     margin-left: calc(var(--pad) * -0.35);
-    padding-bottom: clamp(24px, 2.6vw, 40px);
+    padding-bottom: clamp(10px, 1.3vw, 20px);
   }
   .hero-wordmark {
+    /* the logo image, sticker margin included */
+    --wm-w: 2.85em;
+    display: block;
     font-size: var(--wm-size);
+  }
+  /* white flash ring for the logo's landing; only the intro shows it */
+  .hero-wm__ring {
+    position: absolute;
+    left: calc(var(--wm-size) * 1.42);
+    top: calc(var(--wm-size) * 1.02);
+    width: calc(var(--wm-size) * 2.6);
+    aspect-ratio: 1;
+    margin: calc(var(--wm-size) * -1.3) 0 0 calc(var(--wm-size) * -1.3);
+    border: 6px solid var(--white);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
   }
 
   /* ---------- Captions ---------- */

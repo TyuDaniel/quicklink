@@ -154,7 +154,7 @@ function buildScene(svg: SVGSVGElement, onTap?: () => void): Scene {
   tl.to(labels, { autoAlpha: 1, scale: 1, duration: 0.084, stagger: 0.035, ease: EASE.pop }, 0.804);
   tl.addLabel('s0', 1);
 
-  /* ---- 2. 3D print: white builds up in layers, then the blue waves ---- */
+  /* ---- 2. 3D print: white builds up in layers, then the blue contactless symbol ---- */
   tl.to(dims, { autoAlpha: 0, duration: 0.06 }, 1.03);
   tl.to(cursor, { autoAlpha: 0, x: 540, y: 560, duration: 0.08 }, 1.03);
   tl.to(outline, { opacity: 0.35, duration: 0.08 }, 1.05);
@@ -183,11 +183,12 @@ function buildScene(svg: SVGSVGElement, onTap?: () => void): Scene {
   arcs.forEach((a) => {
     const d = a.getAttribute('d') || '';
     const m = d.match(/M\s*([-\d.]+)\s+([-\d.]+)/);
-    tl.to(head, { x: Number(m?.[1]), y: Number(m?.[2]), duration: 0.025, ease: 'power1.inOut' }, ft);
-    ft += 0.025;
-    tl.to(head, { motionPath: { path: d }, duration: 0.045, ease: 'none' }, ft);
-    tl.to(a, { drawSVG: '100%', duration: 0.045, ease: 'none' }, ft);
-    ft += 0.05;
+    // four arcs have to fit before the 's1' label at 2
+    tl.to(head, { x: Number(m?.[1]), y: Number(m?.[2]), duration: 0.02, ease: 'power1.inOut' }, ft);
+    ft += 0.02;
+    tl.to(head, { motionPath: { path: d }, duration: 0.036, ease: 'none' }, ft);
+    tl.to(a, { drawSVG: '100%', duration: 0.036, ease: 'none' }, ft);
+    ft += 0.038;
   });
   tl.to(head, { x: 300, y: 150, duration: 0.08, ease: 'power2.inOut' }, ft);
   tl.to(layers, { opacity: 0.45, duration: 0.08 }, ft);

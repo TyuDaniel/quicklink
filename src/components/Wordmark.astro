@@ -1,85 +1,85 @@
 ---
 /**
- * The "Quick Link" bubble wordmark from the poster.
+ * The "Quick Link" logo: the team's real artwork, as an image.
  *
- *   <Wordmark />                 stacked, two lines (hero / footer)
- *   <Wordmark inline />          one line (nav)
- *   <Wordmark halo />            adds the white sticker-cut outline (use on busy backgrounds)
+ *   <Wordmark />                 the clean cut-out (white / light surfaces)
+ *   <Wordmark halo />            the sticker cut with a thick white outline (blue / navy backgrounds)
+ *   <Wordmark inline />          compact, sized by height (nav)
+ *   <Wordmark as="h1" />         wrapper tag; the image's alt gives it the name "Quick Link"
  *
- * Size with font-size on the root. Each letter is a span.wm__ch (with --i index)
- * so it can be animated individually.
- * Colours: --wm-quick, --wm-link, --wm-edge.
+ * Size: stacked = `font-size` on the root (the logo is 2.7em wide, about the
+ * footprint the old lettering had); inline = 1.9em tall. Or set --wm-w / --wm-h.
+ * `sizes` tells the browser how wide it is drawn so phones fetch a small file.
+ * `alt=""` makes it decorative where the name is already said. `eager` for
+ * above-the-fold use.
+ *
+ * The second word reads like "Cink": the L is a chain-link hook. That is the
+ * logo. Never redraw or "fix" it. It is a single image: there are no
+ * per-letter hooks, animate the root.
  */
+import { Image } from 'astro:assets';
+import logo from '../assets/brand/logo.png';
+import sticker from '../assets/brand/logo-sticker.png';
+
 interface Props {
   inline?: boolean;
   halo?: boolean;
   class?: string;
   as?: string;
+  alt?: string;
+  sizes?: string;
+  eager?: boolean;
   [key: string]: unknown;
 }
-const { inline = false, halo = false, class: cls = '', as: Tag = 'span', ...rest } = Astro.props;
-const quick = [...'Quick'];
-const link = [...'Link'];
+const {
+  inline = false,
+  halo = false,
+  class: cls = '',
+  as: Tag = 'span',
+  alt = 'Quick Link',
+  sizes,
+  eager = false,
+  ...rest
+} = Astro.props;
+const src = halo ? sticker : logo;
+const widths = inline ? [96, 160, 240] : [240, 360, 480, 640, 800, src.width];
 ---
 
 <Tag class:list={['wm', { 'wm--inline': inline, 'wm--halo': halo }, cls]} {...rest}>
-  <span class="sr-only">Quick Link</span>
-  <span class="wm__line wm__quick" aria-hidden="true">
-    {quick.map((ch, i) => <span class="wm__ch" style={`--i:${i}`}>{ch}</span>)}
-  </span>
-  <span class="wm__line wm__link" aria-hidden="true">
-    {link.map((ch, i) => <span class="wm__ch" style={`--i:${i + quick.length}`}>{ch}</span>)}
-  </span>
+  <Image
+    class="wm__img"
+    src={src}
+    alt={alt}
+    widths={widths}
+    sizes={sizes ?? (inline ? '80px' : '(max-width: 640px) 70vw, 460px')}
+    format="webp"
+    quality={82}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+    decoding={eager ? 'sync' : 'async'}
+    draggable="false"
+  />
 </Tag>
 
 <style>
   .wm {
-    --wm-quick: var(--blue);
-    --wm-link: var(--blue-soft);
-    --wm-edge: var(--navy);
-    display: inline-flex;
-    flex-direction: column;
-    align-items: flex-start;
-    font-family: var(--font-bubble);
-    font-weight: 400;
-    line-height: 0.82;
-    letter-spacing: -0.01em;
-    -webkit-text-stroke: 0.075em var(--wm-edge);
-    paint-order: stroke fill;
-    text-shadow:
-      0 0.04em 0 var(--wm-edge),
-      0 0.08em 0 var(--wm-edge),
-      0 0.12em 0 var(--wm-edge);
+    display: inline-block;
+    width: var(--wm-w, 2.7em);
+    max-width: 100%;
+    line-height: 0;
     user-select: none;
   }
   .wm--inline {
-    flex-direction: row;
-    gap: 0.24em;
-    line-height: 1;
-    letter-spacing: 0.02em;
-    -webkit-text-stroke-width: 0.055em;
-    text-shadow:
-      0 0.04em 0 var(--wm-edge),
-      0 0.08em 0 var(--wm-edge);
+    width: auto;
+    height: var(--wm-h, 1.9em);
   }
-  .wm--halo {
-    filter: drop-shadow(0.05em 0 0 var(--white)) drop-shadow(-0.05em 0 0 var(--white))
-      drop-shadow(0 0.05em 0 var(--white)) drop-shadow(0 -0.05em 0 var(--white));
+  .wm :global(.wm__img) {
+    display: block;
+    width: 100%;
+    height: auto;
   }
-  .wm__line {
-    display: flex;
-  }
-  .wm__quick {
-    color: var(--wm-quick);
-  }
-  .wm__link {
-    color: var(--wm-link);
-  }
-  .wm:not(.wm--inline) .wm__link {
-    margin-left: 0.18em;
-  }
-  .wm__ch {
-    display: inline-block;
-    transform-origin: 50% 85%;
+  .wm--inline :global(.wm__img) {
+    width: auto;
+    height: 100%;
   }
 </style>

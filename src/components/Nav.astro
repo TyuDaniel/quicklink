@@ -6,7 +6,7 @@ import { nav } from '../data/site';
 <header class="nav" data-nav>
   <div class="nav__bar">
     <a class="nav__logo" href="/#top" aria-label="Quick Link, back to top">
-      <Wordmark inline />
+      <Wordmark inline alt="" eager />
     </a>
 
     <nav class="nav__links" aria-label="Main">
@@ -120,9 +120,12 @@ import { nav } from '../data/site';
     box-shadow: var(--drop);
   }
   .nav__logo {
-    font-size: 1.55rem;
+    /* the real logo, two stacked lines: sized by height so the pill stays the same height */
+    --wm-h: 54px;
+    margin-block: -3px;
+    display: flex;
+    flex: none;
     text-decoration: none;
-    padding-bottom: 0.12em;
     transition: scale 0.4s var(--ease-spring);
   }
   .nav__logo:hover {

@@ -43,11 +43,13 @@ const coil = (() => {
 })();
 const ISO = (dy = 0) => `translate(${CX} ${dy}) scale(1 0.48) rotate(45)`;
 
-// Waves from the Keychain face, re-centred on the disc (top-down coords).
+// The contactless symbol from the Keychain face (four arcs), re-centred on the
+// disc (top-down coords).
 const waves = [
-  'M-31.7,-20.1 A30,30 0 0 1 -31.7,20.1',
-  'M-10.9,-38.8 A58,58 0 0 1 -10.9,38.8',
-  'M9.9,-57.5 A86,86 0 0 1 9.9,57.5',
+  'M-36.7,-14.7 A22,22 0 0 1 -36.7,14.7',
+  'M-19.6,-30.1 A45,45 0 0 1 -19.6,30.1',
+  'M-2.5,-45.5 A68,68 0 0 1 -2.5,45.5',
+  'M14.6,-60.9 A91,91 0 0 1 14.6,60.9',
 ];
 
 // Exploded positions (overlay y). what.ts knows the assembled offsets.
@@ -193,11 +195,11 @@ const badges = [
                 <path d="M259.7,-20.9 A128,61 0 0 1 325.9,-55.3" fill="none" stroke="var(--white)" stroke-width="5" stroke-linecap="round"></path>
                 <!-- raised print: navy depth, then blue -->
                 <g transform="translate(0 4)">
-                  <g transform={`translate(${CX + 10} 0) scale(1.15 0.55)`} fill="none" stroke="var(--navy)" stroke-width="20" stroke-linecap="round">
+                  <g transform={`translate(${CX + 10} 0) scale(1.15 0.55)`} fill="none" stroke="var(--navy)" stroke-width="13" stroke-linecap="round">
                     {waves.map((d) => <path d={d} />)}
                   </g>
                 </g>
-                <g class="wi-print" transform={`translate(${CX + 10} 0) scale(1.15 0.55)`} fill="none" stroke="var(--blue)" stroke-width="20" stroke-linecap="round">
+                <g class="wi-print" transform={`translate(${CX + 10} 0) scale(1.15 0.55)`} fill="none" stroke="var(--blue)" stroke-width="13" stroke-linecap="round">
                   {waves.map((d) => <path d={d} />)}
                 </g>
               </g>
@@ -336,7 +338,7 @@ const badges = [
                     <g class="wi-phone">
                       <g transform="rotate(10 66 64)">
                         <circle cx="104" cy="24" r="17" fill="var(--white)" stroke="var(--navy)" stroke-width="4.5" />
-                        <path d="M100 18 A8 8 0 0 1 100 30 M106 13 A15 15 0 0 1 106 35" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linecap="round" />
+                        <path d="M98.2 21.9 A3.2 3.2 0 0 1 98.2 26.1 M100.9 19.5 A6.8 6.8 0 0 1 100.9 28.5 M103.6 17 A10.4 10.4 0 0 1 103.6 31 M106.2 14.6 A14 14 0 0 1 106.2 33.4" fill="none" stroke="var(--blue)" stroke-width="2.4" stroke-linecap="round" />
                         <rect x="44" y="16" width="54" height="98" rx="12" fill="var(--navy)" />
                         <rect x="38" y="10" width="54" height="98" rx="12" fill="var(--white)" stroke="var(--navy)" stroke-width="5" />
                         <rect x="46" y="22" width="38" height="72" rx="5" fill="var(--sky)" stroke="var(--navy)" stroke-width="3" />
