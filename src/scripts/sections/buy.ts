@@ -1,7 +1,11 @@
 /**
  * Buy section: live keychain preview + order form.
  * Reads its data from the JSON in [data-buy][data-config] (built from site.ts).
- * No backend: the order goes out as a mailto: link, or is copied to the clipboard.
+ *
+ * No backend of our own. "Send order" posts the order as JSON to FormSubmit
+ * (cfg.endpoint, from contact.orderEndpoint in site.ts), which emails it to the
+ * team. If that fails the visitor keeps everything they typed and is offered a
+ * filled-in mailto: link and "Copy order" instead.
  */
 import { gsap, ScrollTrigger, reduced, ready, EASE, jelly, sparks, ripple } from '../motion';
 
@@ -14,7 +18,14 @@ type Config = {
   colours: { id: string; label: string; body: string; print: string }[];
   uses: { id: string; label: string; need: string }[];
   email: string;
+  /** FormSubmit AJAX address the order is posted to. */
+  endpoint: string;
+  /** Form field names, which are also the row labels in the team's email. */
+  fields: Record<'design' | 'colour' | 'use' | 'details' | 'quantity' | 'total' | 'name' | 'email' | 'note', string>;
 };
+
+/** How long to wait for FormSubmit before offering the backup routes. */
+const SEND_TIMEOUT = 12000;
 
 type Order = {
   design?: Config['designs'][number];
@@ -41,11 +52,18 @@ function init(root: HTMLElement) {
 
   const form = $<HTMLFormElement>('[data-form]');
   form.noValidate = true; // our own validation from here on (native validation stays as the no-JS fallback)
-  const qtyInput = $<HTMLInputElement>('input[name="quantity"]');
-  const details = $<HTMLTextAreaElement>('textarea[name="details"]');
-  const nameInput = $<HTMLInputElement>('input[name="name"]');
-  const emailInput = $<HTMLInputElement>('input[name="email"]');
-  const noteInput = $<HTMLInputElement>('input[name="note"]');
+  const qtyInput = $<HTMLInputElement>('[data-field="quantity"]');
+  const details = $<HTMLTextAreaElement>('[data-field="details"]');
+  const nameInput = $<HTMLInputElement>('[data-field="name"]');
+  const emailInput = $<HTMLInputElement>('[data-field="email"]');
+  const noteInput = $<HTMLInputElement>('[data-field="note"]');
+  const honey = $<HTMLInputElement>('[data-honey]');
+  const sendBtn = $<HTMLButtonElement>('[data-send]');
+  const sendLabel = $('[data-send-label]');
+  const fail = $('[data-fail]');
+  const live = $('[data-live]');
+  const multiDesign = cfg.designs.length > 1;
+  const multiColour = cfg.colours.length > 1;
   const needText = $('[data-need-text]');
   const summary = $('[data-summary]');
   const totalEl = $('[data-total]');
@@ -61,16 +79,20 @@ function init(root: HTMLElement) {
   const minis = $$('[data-mini]');
   const price = $('[data-price]');
 
-  const money = (n: number) => {
-    const v = Math.round(n * 100) / 100;
-    return cfg.currency + (Number.isInteger(v) ? String(v) : v.toFixed(2));
-  };
+  /* Money is counted in whole cents, so 3 × €6.99 is €20.97 and never €20.969999. */
+  const priceCents = Math.round(cfg.price * 100);
+  const hasCents = priceCents % 100 !== 0;
+  const money = (cents: number) =>
+    cfg.currency + (hasCents ? `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}` : String(cents / 100));
+  const total = (o: Order) => money(o.qty * priceCents);
   const clampQty = (n: number) => Math.min(cfg.max, Math.max(1, Math.round(n) || 1));
-  const radio = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
+  /** The id of the chosen option in a picker ("design", "colour" or "use"). */
+  const radio = (pick: string) => form.querySelector<HTMLInputElement>(`input[data-pick="${pick}"]:checked`)?.dataset.id;
+  const picks = (pick: string) => Array.from(form.querySelectorAll<HTMLInputElement>(`input[data-pick="${pick}"]`));
 
   function read(): Order {
     return {
-      design: cfg.designs.find((d) => d.id === radio('design')),
+      design: multiDesign ? cfg.designs.find((d) => d.id === radio('design')) : cfg.designs[0],
       colour: cfg.colours.find((c) => c.id === radio('colour')) ?? cfg.colours[0],
       use: cfg.uses.find((u) => u.id === radio('use')),
       details: details.value.trim(),
@@ -82,30 +104,29 @@ function init(root: HTMLElement) {
   }
 
   const summaryLine = (o: Order) =>
-    [
-      `${o.qty} × ${cfg.brand}`,
-      o.design?.label,
-      cfg.colours.length > 1 ? o.colour?.label : '',
-      o.use?.label,
-    ]
+    [`${o.qty} × ${cfg.brand}`, multiDesign ? o.design?.label : '', multiColour ? o.colour?.label : '', o.use?.label]
       .filter(Boolean)
-      .join(', ') + ` · ${money(o.qty * cfg.price)}`;
+      .join(', ') + ` · ${total(o)}`;
 
+  /** The order as a plain email, for the backup routes (mailto and copy). */
   function compose(o: Order) {
+    const item = multiDesign
+      ? `${cfg.brand} keychain`
+      : `${cfg.brand} keychain${o.design ? ` (${o.design.label.toLowerCase()})` : ''}`;
     const lines = [
       `Hi ${cfg.brand} team,`,
       '',
       'I’d like to order:',
       '',
-      `Quantity: ${o.qty}`,
-      `Design: ${o.design?.label ?? ''}`,
-      ...(cfg.colours.length > 1 ? [`Colour: ${o.colour?.label ?? ''}`] : []),
+      `${o.qty} × ${item}`,
+      ...(multiDesign ? [`Design: ${o.design?.label ?? ''}`] : []),
+      ...(multiColour ? [`Colour: ${o.colour?.label ?? ''}`] : []),
       `What it does: ${o.use?.label ?? ''}`,
       '',
       'Link or details to programme:',
       o.details,
       '',
-      `Total: ${money(o.qty * cfg.price)} (${o.qty} × ${money(cfg.price)})`,
+      `Total: ${total(o)} (${o.qty} × ${money(priceCents)})`,
       '',
       `Name: ${o.name}`,
       `Email: ${o.email}`,
@@ -114,15 +135,43 @@ function init(root: HTMLElement) {
       'Thanks!',
       o.name,
     ];
-    const subject = `${cfg.brand} order: ${o.qty} × ${o.design?.label ?? ''}, ${o.use?.label ?? ''}`;
+    const subject = `${cfg.brand} order: ${o.qty} × ${o.use?.label ?? ''}`;
     return { subject, body: lines.join('\n') };
   }
+  const orderText = (o: Order) => {
+    const { subject, body } = compose(o);
+    return `To: ${cfg.email}\nSubject: ${subject}\n\n${body}`;
+  };
 
   const mailto = (o: Order) => {
     const { subject, body } = compose(o);
     const enc = (s: string) => encodeURIComponent(s.replace(/\r?\n/g, '\r\n'));
     return `mailto:${cfg.email}?subject=${enc(subject)}&body=${enc(body)}`;
   };
+
+  /**
+   * What FormSubmit receives. Plain keys become rows in the team's email;
+   * keys starting with "_" are FormSubmit settings (formsubmit.co/documentation).
+   */
+  function payload(o: Order): Record<string, string> {
+    const f = cfg.fields;
+    return {
+      [f.name]: o.name,
+      [f.email]: o.email,
+      [f.use]: o.use?.label ?? '',
+      [f.details]: o.details,
+      [f.quantity]: String(o.qty),
+      [f.total]: `${total(o)} (${o.qty} × ${money(priceCents)})`,
+      ...(multiDesign ? { [f.design]: o.design?.label ?? '' } : {}),
+      ...(multiColour ? { [f.colour]: o.colour?.label ?? '' } : {}),
+      ...(o.note ? { [f.note]: o.note } : {}),
+      _subject: `New ${cfg.brand} order: ${o.qty} × ${o.use?.label ?? ''}`,
+      _replyto: o.email, // the team presses Reply and it goes to the customer
+      _template: 'table',
+      _captcha: 'false',
+      _honey: honey.value, // empty for people; FormSubmit drops the order if a bot filled it
+    };
+  }
 
   /* ------------------------------------------------------------------ */
   /* Preview: pendulum swing                                             */
@@ -183,12 +232,13 @@ function init(root: HTMLElement) {
   /* ------------------------------------------------------------------ */
   /* Reactions                                                           */
   /* ------------------------------------------------------------------ */
-  let currentFace = radio('design') ?? cfg.designs[0]?.id;
+  let currentFace = (multiDesign && radio('design')) || cfg.designs[0]?.id;
 
   function showFace(id: string) {
     root.querySelectorAll<HTMLElement>('.buy__face').forEach((f) => (f.hidden = f.dataset.face !== id));
   }
 
+  /* Coin-flip to another face. Only ever runs when site.ts lists more than one design. */
   function flipTo(id: string) {
     if (id === currentFace) return;
     const from = kc.querySelector<SVGGElement>(`[data-main-face][data-face="${currentFace}"] .kc__disc`);
@@ -232,7 +282,11 @@ function init(root: HTMLElement) {
   let tagShown = false;
   function setUse(u: Config['uses'][number] | undefined, animate: boolean) {
     needText.textContent = u ? u.need : 'Pick what it should do above and we’ll tell you exactly what to put here.';
-    if (!u) return;
+    if (!u) {
+      tag.hidden = true;
+      tagShown = false;
+      return;
+    }
     tagText.textContent = u.label;
     tag.hidden = false;
     if (!animate || reduced) {
@@ -319,7 +373,7 @@ function init(root: HTMLElement) {
   function update(animate = true) {
     const o = read();
     summary.textContent = summaryLine(o);
-    setTotal(money(o.qty * cfg.price), o.qty - lastQty);
+    setTotal(total(o), o.qty - lastQty);
     syncStepper(o.qty);
     if (o.qty !== lastQty) {
       setMinis(o.qty, animate);
@@ -336,9 +390,10 @@ function init(root: HTMLElement) {
   /* ------------------------------------------------------------------ */
   form.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
-    if (t.name === 'design') flipTo(t.value);
-    if (t.name === 'colour') setColour(cfg.colours.find((c) => c.id === t.value), true);
-    if (t.name === 'use') setUse(cfg.uses.find((u) => u.id === t.value), true);
+    const pick = t.dataset.pick;
+    if (pick === 'design' && t.dataset.id) flipTo(t.dataset.id);
+    if (pick === 'colour') setColour(cfg.colours.find((c) => c.id === t.dataset.id), true);
+    if (pick === 'use') setUse(cfg.uses.find((u) => u.id === t.dataset.id), true);
     if (t.type === 'radio') {
       const face = t.nextElementSibling;
       if (face && !reduced) gsap.fromTo(face, { scale: 0.9 }, { scale: 1, duration: 0.6, ease: EASE.jelly, clearProps: 'scale' });
@@ -375,16 +430,21 @@ function init(root: HTMLElement) {
   /* ------------------------------------------------------------------ */
   type Check = { key: string; focus: () => HTMLElement | null; inputs: () => HTMLElement[]; msg: (o: Order) => string };
   const checks: Check[] = [
-    {
-      key: 'design',
-      focus: () => form.querySelector('input[name="design"]'),
-      inputs: () => Array.from(form.querySelectorAll('input[name="design"]')),
-      msg: (o) => (o.design ? '' : 'Pick a design for your keychain'),
-    },
+    // Only asked when there is a design to pick (more than one in site.ts).
+    ...(multiDesign
+      ? [
+          {
+            key: 'design',
+            focus: () => picks('design')[0] ?? null,
+            inputs: () => picks('design'),
+            msg: (o: Order) => (o.design ? '' : 'Pick a design for your keychain'),
+          },
+        ]
+      : []),
     {
       key: 'use',
-      focus: () => form.querySelector('input[name="use"]'),
-      inputs: () => Array.from(form.querySelectorAll('input[name="use"]')),
+      focus: () => picks('use')[0] ?? null,
+      inputs: () => picks('use'),
       msg: (o) => (o.use ? '' : 'Pick what your keychain should do'),
     },
     {
@@ -502,11 +562,8 @@ function init(root: HTMLElement) {
   const copyTimers = new WeakMap<HTMLElement, number>();
   $$<HTMLButtonElement>('[data-copy]').forEach((btn) =>
     btn.addEventListener('click', async () => {
-      const inDone = Boolean(btn.closest('[data-done]'));
-      if (!inDone && !validate()) return;
-      const o = read();
-      const { subject, body } = compose(o);
-      const ok = await copyText(`To: ${cfg.email}\nSubject: ${subject}\n\n${body}`);
+      if (!validate()) return;
+      const ok = await copyText(orderText(read()));
       const status = btn.closest('.buy__actions')?.nextElementSibling as HTMLElement | null;
       const label = btn.querySelector<HTMLElement>('[data-copy-label]');
       if (ok) {
@@ -517,7 +574,7 @@ function init(root: HTMLElement) {
         sparks(r.left + r.width / 2, r.top, 6);
       } else {
         if (status) status.textContent = 'Your browser blocked copying. Open “Show my order” below and copy it from there.';
-        if (inDone) root.querySelector<HTMLDetailsElement>('.buy__details')!.open = true;
+        showOrderText(true);
       }
       window.clearTimeout(copyTimers.get(btn));
       copyTimers.set(
@@ -529,11 +586,24 @@ function init(root: HTMLElement) {
     }),
   );
 
-  function celebrate(btn: HTMLElement) {
+  /* Backup routes always carry the order as it is right now, even if it is edited after a failed send. */
+  const mailLink = $<HTMLAnchorElement>('[data-mail]');
+  function showOrderText(open = false) {
+    const o = read();
+    $('[data-order-text]').textContent = orderText(o);
+    mailLink.href = mailto(o);
+    if (open) $<HTMLDetailsElement>('.buy__details').open = true;
+  }
+  mailLink.addEventListener('click', (e) => {
+    if (!validate()) {
+      e.preventDefault();
+      return;
+    }
+    showOrderText();
+  });
+
+  function celebrate(x: number, y: number) {
     if (reduced) return;
-    const r = btn.getBoundingClientRect();
-    const x = r.left + r.width / 2;
-    const y = r.top + r.height / 2;
     sparks(x, y, 12);
     gsap.delayedCall(0.08, () => sparks(x, y, 10, 'var(--white)'));
     gsap.delayedCall(0.16, () => sparks(x, y, 9, 'var(--blue-soft)'));
@@ -547,36 +617,110 @@ function init(root: HTMLElement) {
     kick(90);
   }
 
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!validate()) return;
-    const o = read();
-    const href = mailto(o);
-    const sendBtn = $('[data-send]');
-    celebrate(sendBtn);
-    window.location.href = href;
-    // show the honest "nearly there" state in place
+  /** Announce to screen readers. Cleared first so the same words are read again next time. */
+  function say(text: string) {
+    live.textContent = '';
+    window.setTimeout(() => (live.textContent = text), 60);
+  }
+
+  let sending = false;
+  function setSending(on: boolean) {
+    sending = on;
+    // aria-disabled (not disabled) so keyboard focus stays on the button while it waits
+    if (on) sendBtn.setAttribute('aria-disabled', 'true');
+    else sendBtn.removeAttribute('aria-disabled');
+    form.setAttribute('aria-busy', String(on));
+    if (on) sendLabel.textContent = 'Sending…';
+  }
+
+  /** Post the order to FormSubmit. Resolves true only when it says the order was accepted. */
+  async function post(o: Order): Promise<boolean> {
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), SEND_TIMEOUT);
+    try {
+      const res = await fetch(cfg.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload(o)),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) return false;
+      const data = await res.json().catch(() => null);
+      return data?.success === true || data?.success === 'true';
+    } catch {
+      return false; // offline, blocked, or timed out
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  function showSent(o: Order, from: { x: number; y: number }) {
+    const first = o.name.split(/\s+/)[0];
+    $('[data-done-lead]').textContent = `Thanks, ${first}! Your order is on its way to us.`;
     $('[data-done-summary]').textContent = summaryLine(o);
-    $('[data-order-text]').textContent = `To: ${cfg.email}\nSubject: ${compose(o).subject}\n\n${compose(o).body}`;
-    $<HTMLAnchorElement>('[data-again]').href = href;
+    $('[data-done-reach]').textContent = `Watch your inbox at ${o.email}.`;
+    fail.hidden = true;
     form.hidden = true;
     done.hidden = false;
+    sendLabel.textContent = 'Send order';
     ScrollTrigger.refresh();
+    say(`Order sent. Thanks, ${first}!`);
     $('[data-done-title]').focus({ preventScroll: true });
     const order = $('.buy__order');
     if (order.getBoundingClientRect().top < 80) order.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    celebrate(from.x, from.y);
     if (!reduced) {
       gsap.from(done, { scale: 0.85, rotation: -2, opacity: 0, duration: 0.7, ease: EASE.pop, delay: 0.1 });
       gsap.from(done.querySelector('.buy__done-icon'), { y: -30, rotation: -40, duration: 0.9, ease: EASE.jelly, delay: 0.25 });
     }
+  }
+
+  function showFailed() {
+    sendLabel.textContent = 'Try again';
+    showOrderText();
+    fail.hidden = false;
+    ScrollTrigger.refresh();
+    say('Your order didn’t send. Nothing is lost. You can try again, send it by email or copy it.');
+    fail.focus({ preventScroll: true });
+    fail.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+    if (!reduced) {
+      gsap.fromTo(fail, { x: 0 }, { keyframes: { x: [-10, 8, -5, 3, 0] }, duration: 0.45, ease: 'power1.out', clearProps: 'x' });
+      kick(-50);
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); // without JS the form posts itself to FormSubmit instead
+    if (sending) return;
+    if (!validate()) return;
+    const o = read();
+    setSending(true);
+    fail.hidden = true;
+    say('Sending your order…');
+    kick(60);
+    const ok = await post(o);
+    const r = sendBtn.getBoundingClientRect();
+    setSending(false);
+    if (ok) showSent(o, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    else showFailed();
   });
 
-  $('[data-edit]').addEventListener('click', () => {
+  /* "Order another": a fresh form that remembers who they are. */
+  $('[data-another]').addEventListener('click', () => {
+    picks('use').forEach((r) => (r.checked = false));
+    details.value = '';
+    noteInput.value = '';
+    qtyInput.value = '1';
+    root.querySelectorAll<HTMLElement>('[data-copy-status]').forEach((s) => (s.textContent = ''));
+    setUse(undefined, false);
+    update(false);
     done.hidden = true;
     form.hidden = false;
-    root.querySelectorAll<HTMLElement>('[data-copy-status]').forEach((s) => (s.textContent = ''));
     ScrollTrigger.refresh();
-    $('[data-send]').focus();
+    live.textContent = '';
+    const firstUse = picks('use')[0];
+    firstUse?.focus({ preventScroll: true });
+    $('.buy__order').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   });
 
   /* ------------------------------------------------------------------ */
@@ -585,7 +729,7 @@ function init(root: HTMLElement) {
   const params = new URLSearchParams(location.search || location.hash.split('?')[1] || '');
   const wanted = params.get('use');
   if (wanted) {
-    const r = form.querySelector<HTMLInputElement>(`input[name="use"][value="${CSS.escape(wanted)}"]`);
+    const r = picks('use').find((el) => el.dataset.id === wanted);
     if (r) r.checked = true;
   }
   showFace(currentFace);

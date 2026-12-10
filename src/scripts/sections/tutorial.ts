@@ -24,6 +24,7 @@ export function initTutorial() {
     const root = document.querySelector<HTMLElement>('#tutorial');
     if (!root || root.dataset.tutInit) return;
     root.dataset.tutInit = '1';
+    initGuide(root);
 
     const $ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = root) => el.querySelector<T>(sel)!;
     const $$ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = root) =>
@@ -155,7 +156,7 @@ export function initTutorial() {
         return tl;
       },
 
-      // 5. Write to the keychain: it swings in behind the phone, waves pulse, tick pops
+      // 5. Write to the keychain: it swings in behind the phone, the contactless symbol pulses, tick pops
       (scr) => {
         const tl = gsap.timeline();
         const ready = $('[data-s5-ready]', scr);
@@ -463,5 +464,285 @@ export function initTutorial() {
       duration: 0.4,
       scrollTrigger: { trigger: $('.tut-tips'), start: 'top 85%', once: true },
     });
+  });
+}
+
+/* ==========================================================================
+   The "Music & sleep mode" guide: a <dialog> opened from the third tip.
+
+   Same rules as the tutorial above: every drawn screen's CSS state is its
+   finished state, step animations use from()/fromTo(), only one screen is
+   ever up, and interrupting a swap cuts straight to the new screen.
+   ========================================================================== */
+function initGuide(root: HTMLElement) {
+  const dlg = root.querySelector<HTMLDialogElement>('[data-sc]');
+  const opener = root.querySelector<HTMLAnchorElement>('[data-sc-open]');
+  if (!dlg || !opener || typeof dlg.showModal !== 'function') return;
+
+  const $ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = dlg) => el.querySelector<T>(sel)!;
+  const $$ = <T extends Element = HTMLElement>(sel: string, el: ParentNode = dlg) => Array.from(el.querySelectorAll<T>(sel));
+
+  const screens = $$('[data-sc-scr]');
+  const lists = $$('[data-sc-list]');
+  const routineBtns = $$<HTMLButtonElement>('[data-sc-routine]');
+  const dots = $$('[data-sc-dot]');
+  const phone = $('[data-sc-phone]');
+  const kc = $('[data-sc-kc]');
+  const body = $('[data-sc-body]');
+  const numEl = $('[data-sc-n]');
+  const prevBtn = $<HTMLButtonElement>('[data-sc-prev]');
+  const nextBtn = $<HTMLButtonElement>('[data-sc-next]');
+  const nextLbl = $('[data-sc-next-lbl]');
+  const live = $('[data-sc-live]');
+  const N = screens.length;
+  const SCAN = 2;
+  const TEST = N - 1;
+
+  let routine = dlg.dataset.routine ?? 'music';
+  let cur = 0;
+  let shown = 0;
+  let trans: gsap.core.Timeline | null = null;
+  let anim: gsap.core.Timeline | null = null;
+  let kcTween: gsap.core.Tween | null = null;
+
+  const list = () => lists.find((l) => l.dataset.scList === routine)!;
+  const visible = (els: HTMLElement[]) => els.filter((e) => e.offsetParent !== null);
+
+  /* ---------- Keychain: held to the top of the phone for Scan and Test ---------- */
+  const KC_REST = { autoAlpha: 1, scale: 1, xPercent: 0, yPercent: 0, rotation: 12 };
+  const KC_AWAY = { xPercent: 80, yPercent: -90, rotation: 44 };
+  gsap.set(kc, { ...KC_REST, autoAlpha: 0, transformOrigin: '50% 10%' });
+  const usesKc = (i: number) => i === SCAN || i === TEST;
+
+  function kcFor(i: number) {
+    kcTween?.kill();
+    if (reduced) {
+      gsap.set(kc, usesKc(i) ? KC_REST : { autoAlpha: 0 });
+      return;
+    }
+    if (!usesKc(i)) kcTween = gsap.to(kc, { autoAlpha: 0, ...KC_AWAY, scale: 0.8, duration: 0.3, ease: 'power2.in' });
+    else gsap.set(kc, { ...KC_AWAY, autoAlpha: 0, scale: 0.6 });
+  }
+
+  /* ---------- What each screen does when it arrives ---------- */
+  function build(i: number) {
+    const scr = screens[i];
+    const tl = gsap.timeline();
+    const rows = $$('[data-in]', scr);
+    if (rows.length) tl.from(rows, { y: 14, opacity: 0, duration: 0.35, ease: EASE.pop, stagger: 0.05 }, 0);
+    // The "press here" marks land last, so the eye goes to them.
+    const presses = visible($$('.sc-press', scr));
+    const land = (at: number) => {
+      // Opacity goes on a custom property so it never fights the rows' own fade.
+      presses.forEach((p, k) => tl.fromTo(p, { '--sc-mark': 0 }, { '--sc-mark': 1, duration: 0.25, ease: 'none' }, at + k * 0.3));
+    };
+
+    const typed = visible($$('[data-sc-type]', scr))[0];
+    const type = (at: number) => {
+      if (!typed) return at;
+      const full = typed.textContent ?? '';
+      tl.from(typed, { text: '', duration: full.length * 0.06, ease: 'none' }, at);
+      return at + full.length * 0.06;
+    };
+
+    switch (scr.dataset.scScr) {
+      case '2': // Scan: the sheet slides up, the keychain swings in to the top of the phone
+        tl.from($('[data-sc-sheet]', scr), { yPercent: 120, duration: 0.55, ease: EASE.bubble }, 0.75)
+          .to(kc, { autoAlpha: 1, scale: 1, ...KC_AWAY, duration: 0.2, ease: 'power2.out' }, 1.1)
+          .to(kc, { xPercent: 0, yPercent: 0, rotation: 12, duration: 1, ease: 'elastic.out(1, 0.5)' }, 1.3)
+          .fromTo($$('.kc__waves path', kc), { opacity: 0.3 }, { opacity: 1, duration: 0.2, stagger: 0.1, repeat: 2, yoyo: true }, 1.7)
+          .call(() => jelly(phone, 0.4), [], 1.75);
+        land(0.35);
+        break;
+      case '3': // Name This Tag: the alert pops, the name types itself
+        tl.from($('[data-sc-alert]', scr), { scale: 1.18, opacity: 0, duration: 0.3, ease: 'power2.out' }, 0.1);
+        land(type(0.45) + 0.1);
+        break;
+      case '4': // Run Immediately gets its tick
+        tl.from($('[data-sc-tick]', scr), { opacity: 0, duration: 0.01 }, 0.95);
+        land(0.5);
+        break;
+      case '6': // The action's name types into the search field
+        land(type(0.3) + 0.1);
+        break;
+      case '7': {
+        // The pale placeholder turns into the choice
+        const token = visible($$('[data-sc-token]', scr))[0];
+        if (token) {
+          tl.from(token, { text: token.dataset.scToken ?? '', duration: 0.01 }, 1.1).call(() => jelly(token, 1.2), [], 1.1);
+        }
+        land(0.45);
+        break;
+      }
+      case '8': // The new automation drops into the list
+        tl.from($('[data-sc-saved]', scr), { scale: 0.7, opacity: 0, duration: 0.55, ease: EASE.pop }, 0.2);
+        land(0.7);
+        break;
+      case '9': // Test: keychain taps the top, the phone wobbles, the result arrives
+        tl.to(kc, { autoAlpha: 1, scale: 1, xPercent: 30, yPercent: -50, rotation: 32, duration: 0.3, ease: 'power2.out' }, 0.25)
+          .to(kc, { xPercent: 0, yPercent: 0, rotation: 12, duration: 0.3, ease: 'power3.in' }, 0.6)
+          .fromTo(kc, { y: 0 }, { y: -6, duration: 0.12, yoyo: true, repeat: 1 }, 0.9)
+          .call(() => jelly(phone, 0.5), [], 0.9)
+          .fromTo($$('.kc__waves path', kc), { opacity: 0.3 }, { opacity: 1, duration: 0.18, stagger: 0.08, repeat: 2, yoyo: true }, 0.9)
+          .from($('[data-sc-result]', scr), { yPercent: -160, scale: 0.8, opacity: 0, duration: 0.6, ease: EASE.bubble }, 1.15);
+        break;
+      default:
+        land(0.4);
+    }
+    return tl;
+  }
+
+  /* ---------- Screen switching (the tutorial's rubbery swap) ---------- */
+  function hideScreen(s: HTMLElement) {
+    s.hidden = true;
+    gsap.set(s, { clearProps: 'transform,opacity' });
+  }
+  function finishAnim() {
+    if (anim) {
+      anim.progress(1, true).kill();
+      anim = null;
+    }
+  }
+  function playStep(i: number, delay = 0) {
+    if (reduced) return;
+    anim = build(i);
+    if (delay) anim.delay(delay);
+  }
+
+  function updateUI(i: number, announce = true) {
+    lists.forEach((l) => (l.hidden = l !== list()));
+    const items = $$('[data-sc-step]', list());
+    items.forEach((li, k) => (li.hidden = k !== i));
+    dots.forEach((d, k) => {
+      d.toggleAttribute('data-on', k === i);
+      d.toggleAttribute('data-done', k < i);
+    });
+    numEl.textContent = String(i + 1);
+    prevBtn.setAttribute('aria-disabled', String(i === 0));
+    nextLbl.textContent = i === N - 1 ? 'Finish' : 'Next';
+    const label = routineBtns.find((b) => b.dataset.scRoutine === routine)?.textContent?.trim() ?? '';
+    const title = $('.sc-step__h', items[i]).textContent?.trim() ?? '';
+    if (announce) live.textContent = `${label}, step ${i + 1} of ${N}: ${title}`;
+    if (!reduced && dlg!.open) {
+      jelly(numEl, 1.3);
+      gsap.from(items[i], { y: 12, opacity: 0, duration: 0.4, ease: EASE.pop, overwrite: true });
+    }
+  }
+
+  function show(i: number, opts: { instant?: boolean; announce?: boolean } = {}) {
+    i = Math.max(0, Math.min(N - 1, i));
+    const from = shown;
+    const interrupted = !!trans && trans.isActive();
+    cur = i;
+    body.scrollTop = 0; // phones: the drawn screen and its step are back in view
+    updateUI(i, opts.announce ?? true);
+    finishAnim();
+    trans?.kill();
+    trans = null;
+    kcFor(i);
+    const target = screens[i];
+
+    if (reduced || opts.instant) {
+      screens.forEach((s, k) => k !== i && hideScreen(s));
+      const wasHidden = target.hidden;
+      target.hidden = false;
+      shown = i;
+      if (reduced) {
+        if (wasHidden) gsap.fromTo(target, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power1.out' });
+      } else playStep(i, 0.35);
+      return;
+    }
+    if (from === i && !interrupted) {
+      jelly(target, 0.6);
+      playStep(i);
+      return;
+    }
+    trans = gsap.timeline();
+    if (interrupted) {
+      screens.forEach((s, k) => k !== i && hideScreen(s));
+    } else {
+      trans.to(screens[from], { scaleY: 0.12, scaleX: 1.22, opacity: 0, transformOrigin: '50% 100%', duration: 0.2, ease: 'power2.in' });
+      trans.call(() => hideScreen(screens[from]));
+    }
+    trans.call(() => {
+      playStep(i, 0.12);
+      target.hidden = false;
+      shown = i;
+    });
+    trans.fromTo(
+      target,
+      { scaleX: 0.62, scaleY: 1.3, transformOrigin: '50% 85%' },
+      { scaleX: 1, scaleY: 1, duration: 0.75, ease: EASE.jelly },
+    );
+    trans.fromTo(target, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: 'none' }, '<');
+  }
+
+  function setRoutine(id: string) {
+    if (id === routine) return;
+    routine = id;
+    finishAnim();
+    dlg!.dataset.routine = id;
+    routineBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.scRoutine === id)));
+    show(cur);
+  }
+
+  /* ---------- Open / close ---------- */
+  const html = document.documentElement;
+  function lockScroll(on: boolean) {
+    if (on) {
+      const gap = window.innerWidth - html.clientWidth;
+      html.style.overflow = 'hidden';
+      if (gap > 0) html.style.paddingRight = `${gap}px`;
+    } else {
+      html.style.overflow = '';
+      html.style.paddingRight = '';
+    }
+  }
+  function open() {
+    if (dlg!.open) return;
+    lockScroll(true);
+    dlg!.showModal();
+    body.scrollTop = 0;
+    show(0, { instant: true, announce: false });
+    if (!reduced) gsap.fromTo(dlg, { scale: 0.86, y: 30, opacity: 0 }, { scale: 1, y: 0, opacity: 1, duration: 0.5, ease: EASE.pop, clearProps: 'transform,opacity' });
+  }
+
+  // The tip is a link to the written steps without JS; here it becomes the dialog's button.
+  opener.setAttribute('role', 'button');
+  opener.setAttribute('aria-haspopup', 'dialog');
+  opener.addEventListener('click', (e) => {
+    e.preventDefault();
+    open();
+  });
+  opener.addEventListener('keydown', (e) => {
+    if (e.key !== ' ') return;
+    e.preventDefault();
+    open();
+  });
+
+  dlg.addEventListener('close', () => {
+    finishAnim();
+    trans?.kill();
+    trans = null;
+    kcTween?.kill();
+    gsap.set(kc, { autoAlpha: 0 });
+    lockScroll(false);
+    opener.focus({ preventScroll: true });
+  });
+  $('[data-sc-close]').addEventListener('click', () => dlg.close());
+  // A click on the dimmed backdrop lands on the dialog element itself.
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+
+  routineBtns.forEach((b) => b.addEventListener('click', () => setRoutine(b.dataset.scRoutine!)));
+  prevBtn.addEventListener('click', () => (cur > 0 ? show(cur - 1) : jelly(prevBtn, 0.5)));
+  nextBtn.addEventListener('click', () => (cur >= N - 1 ? dlg.close() : show(cur + 1)));
+  dlg.addEventListener('keydown', (e) => {
+    const keys: Record<string, number> = { ArrowLeft: cur - 1, ArrowRight: cur + 1, Home: 0, End: N - 1 };
+    if (!(e.key in keys) || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const next = Math.max(0, Math.min(N - 1, keys[e.key]));
+    if (next !== cur) show(next);
   });
 }

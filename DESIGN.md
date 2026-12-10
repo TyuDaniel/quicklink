@@ -38,11 +38,11 @@ Inside a world use `var(--bg)`, `var(--fg)`, `var(--fg-soft)`, `var(--accent)`.
 
 | Component | What it is |
 |---|---|
-| `Keychain.astro` | The product, illustrated. `face="logo" \| "nfc"`, `discOnly`. Hooks: `.kc__swing`, `.kc__disc`, `.kc__face`, `.kc__waves path`. Recolour with `--kc-body`, `--kc-print`. |
-| `Wordmark.astro` | "Quick Link" bubble logo. `inline`, `halo`. Letters are `.wm__ch`. |
+| `Keychain.astro` | The product, illustrated. `face="nfc"` (the contactless symbol: four arcs) or `face="logo"` (the logo image), `discOnly`. Hooks: `.kc__swing`, `.kc__disc`, `.kc__face`, `.kc__waves path`. Recolour with `--kc-body`, `--kc-print` (`--kc-print` doesn't recolour the logo face). |
+| `Wordmark.astro` | The team's real logo (`src/assets/brand/`). `inline` for the nav, `halo` for the white-outlined sticker version on blue. One image: animate the root. Never redraw the logo in a font. |
 | `Cloud.astro` | Puffy cloud bubble with slot content. |
 | `Burst.astro` | Starburst sticker with slot content. |
-| `Doodle.astro` | Marker doodles: sparks, arrow, arrow-right, swoosh, link, zap, star, squiggle, waves, heart. |
+| `Doodle.astro` | Marker doodles: sparks, arrow, arrow-right, swoosh, link, zap, star, squiggle, waves (the four-arc contactless symbol), heart. |
 | `Seam.astro` | Cloud / wave / drip join between sections. Placed by the page, not by sections. |
 
 CSS helpers: `.btn` (+ `--pop`, `--white`, `--navy`, `--l`), `.sticker`, `.chip`, `.bubble`, `.float`, `.wiggle`, `.halftone`, `.wrap`, `.section`.

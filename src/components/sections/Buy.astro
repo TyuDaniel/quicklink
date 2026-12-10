@@ -3,13 +3,17 @@
  * BUY + ORDERS: the keychain builder and order form.
  *
  * Everything comes from src/data/site.ts (shop, uses, contact, brand).
- * No backend: "Send order" opens the visitor's email app with a mailto: link
- * to contact.email; "Copy order" puts the same text on the clipboard.
+ * No backend of our own: "Send order" posts the order to FormSubmit
+ * (contact.orderEndpoint), which forwards it to contact.email. With JS it goes
+ * by fetch and the page shows "Order sent!". Without JS the form posts itself
+ * to FormSubmit's normal endpoint. If sending fails, the visitor gets the old
+ * routes as backup: a filled-in mailto: link and "Copy order".
  *
  *   <Buy />                         normal use
  *   <Buy colours={[...]} idPrefix="t-" />   override shop.colours (dev preview of the picker)
  *
- * The colour picker only appears when there is more than one colour.
+ * The design picker only appears when shop.designs has more than one entry,
+ * and the colour picker when there is more than one colour. Step numbers follow.
  * Behaviour lives in src/scripts/sections/buy.ts and reads the JSON in data-config.
  */
 import Keychain from '../Keychain.astro';
@@ -26,10 +30,49 @@ const { colours = shop.colours, idPrefix = '' } = Astro.props;
 const uid = (s: string) => `${idPrefix}${s}`;
 
 const faceOf = (id: string): 'logo' | 'nfc' => (id === 'nfc' ? 'nfc' : 'logo');
-const money = (n: number) => shop.currency + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+/* Money is counted in cents so €6.99 × 3 is €20.97, never €20.969999. */
+const priceCents = Math.round(shop.price * 100);
+const hasCents = priceCents % 100 !== 0;
+const money = (cents: number) =>
+  shop.currency + (hasCents ? `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}` : String(cents / 100));
+const priceText = money(priceCents);
 const firstDesign = shop.designs[0];
 const firstColour = colours[0];
+const showDesigns = shop.designs.length > 1;
 const showColours = colours.length > 1;
+
+/* Step numbers: the design step only exists when there is something to pick. */
+let stepNo = 0;
+const step = {
+  design: showDesigns ? ++stepNo : 0,
+  use: ++stepNo,
+  details: ++stepNo,
+  quantity: ++stepNo,
+  contact: ++stepNo,
+  note: ++stepNo,
+};
+
+/**
+ * Field names double as the row labels in the email the team receives,
+ * so they are written for people. buy.ts sends the same names by fetch.
+ * "email" stays lowercase: FormSubmit uses that field for Reply-To.
+ */
+const fields = {
+  design: 'Design',
+  colour: 'Colour',
+  use: 'What it does',
+  details: 'Link or details',
+  quantity: 'Quantity',
+  total: 'Total',
+  name: 'Name',
+  email: 'email',
+  note: 'Note',
+};
+/* No-JS route: the same address without /ajax/ takes a normal form post. */
+const formAction = contact.orderEndpoint.replace('/ajax/', '/');
+/* FormSubmit needs a full address to send people back to. Only known when
+   `site` is set in astro.config.mjs; without it they see FormSubmit's own thank-you page. */
+const nextUrl = Astro.site ? new URL(`#${uid('order-sent')}`, Astro.site).href : '';
 const groups = [
   { id: 'personal', label: 'Personal', items: uses.filter((u) => u.group === 'personal') },
   { id: 'business', label: 'Business', items: uses.filter((u) => u.group === 'business') },
@@ -48,9 +91,17 @@ const config = {
   colours,
   uses: uses.map(({ id, label, need }) => ({ id, label, need })),
   email: contact.email,
+  endpoint: contact.orderEndpoint,
+  fields,
 };
 
-const initialSummary = `1 × ${brand.name}, ${firstDesign.label}${showColours ? `, ${firstColour.label}` : ''} · ${money(shop.price)}`;
+const initialSummary =
+  [`1 × ${brand.name}`, showDesigns ? firstDesign.label : '', showColours ? firstColour.label : ''].filter(Boolean).join(', ') +
+  ` · ${priceText}`;
+const lede =
+  showDesigns || showColours
+    ? 'Pick a look, choose what it does and send us the order. We programme it for you.'
+    : 'Choose what it does, add your link and send us the order. We programme it for you.';
 
 /* Poster-style icons for the seven uses (navy rounded strokes). Unknown ids get a star. */
 const icons: Record<string, string> = {
@@ -80,7 +131,7 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
     <header class="buy__head">
       <h2 class="title extrude buy__title">Build your Quick&nbsp;Link</h2>
       <Doodle name="sparks" class="buy__head-sparks" />
-      <p class="lede buy__lede">Pick a look, choose what it does and send us the order. We programme it for you.</p>
+      <p class="lede buy__lede">{lede}</p>
     </header>
 
     <div class="buy__panel">
@@ -134,8 +185,8 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
           </div>
 
           <div class="buy__price" data-price>
-            <Burst points={13} class="buy__burst">
-              <span class="buy__price-num">{money(shop.price)}</span>
+            <Burst points={13} class="buy__burst" style={`--price-len:${priceText.length}`}>
+              <span class="buy__price-num">{priceText}</span>
               <span class="buy__price-each">each</span>
             </Burst>
           </div>
@@ -148,29 +199,43 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
       <div id={uid('order')} class="buy__order">
         <h3 class="title title--s buy__order-title">Your order</h3>
 
-        <form class="buy__form" data-form action={`mailto:${contact.email}`} method="post" enctype="text/plain">
-          <!-- 1. Design -->
-          <fieldset class="buy__step" data-group="design">
-            <legend class="buy__legend"><span class="buy__num" aria-hidden="true">1</span><span>Pick a design</span></legend>
-            <div class="buy__designs">
-              {
-                shop.designs.map((d, i) => (
-                  <label class="buy__design">
-                    <input class="buy__radio" type="radio" name="design" value={d.id} checked={i === 0} />
-                    <span class="buy__design-card">
-                      <Keychain discOnly face={faceOf(d.id)} class="buy__design-kc" />
-                      <span class="buy__design-name">{d.label}</span>
-                      <svg class="buy__tick" viewBox="0 0 32 32" aria-hidden="true">
-                        <circle cx="16" cy="16" r="14" fill="var(--blue)" stroke="var(--navy)" stroke-width="3" />
-                        <path d="M9.5 16.5l4.5 4.5 8.5-9.5" fill="none" stroke="var(--white)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
-                    </span>
-                  </label>
-                ))
-              }
-            </div>
-            <p class="buy__err" id={uid('buy-err-design')} data-err="design" hidden></p>
-          </fieldset>
+        <form class="buy__form" data-form action={formAction} method="post">
+          <p class="buy__sent-flag" id={uid('order-sent')}>Order sent! We’ll reply by email to confirm it.</p>
+
+          <!-- Sent with every order (see formsubmit.co/documentation). The last one is a trap for bots. -->
+          <input type="hidden" name="_subject" value={`New ${brand.name} order`} />
+          <input type="hidden" name="_template" value="table" />
+          <input type="hidden" name="_captcha" value="false" />
+          {nextUrl && <input type="hidden" name="_next" value={nextUrl} />}
+          <div class="buy__honey" aria-hidden="true">
+            <label>Leave this empty <input type="text" name="_honey" tabindex="-1" autocomplete="off" data-honey /></label>
+          </div>
+
+          {
+            showDesigns && (
+    <fieldset class="buy__step" data-group="design">
+                <legend class="buy__legend"><span class="buy__num" aria-hidden="true">{step.design}</span><span>Pick a design</span></legend>
+                <div class="buy__designs">
+                  {
+                    shop.designs.map((d, i) => (
+                      <label class="buy__design">
+                        <input class="buy__radio" type="radio" name={fields.design} value={d.label} data-id={d.id} data-pick="design" checked={i === 0} />
+                        <span class="buy__design-card">
+                          <Keychain discOnly face={faceOf(d.id)} class="buy__design-kc" />
+                          <span class="buy__design-name">{d.label}</span>
+                          <svg class="buy__tick" viewBox="0 0 32 32" aria-hidden="true">
+                            <circle cx="16" cy="16" r="14" fill="var(--blue)" stroke="var(--navy)" stroke-width="3" />
+                            <path d="M9.5 16.5l4.5 4.5 8.5-9.5" fill="none" stroke="var(--white)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+                          </svg>
+                        </span>
+                      </label>
+                    ))
+                  }
+                </div>
+                <p class="buy__err" id={uid('buy-err-design')} data-err="design" hidden></p>
+              </fieldset>
+            )
+          }
 
           {
             showColours && (
@@ -184,7 +249,7 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
                 <div class="buy__colours">
                   {colours.map((c, i) => (
                     <label class="buy__colour">
-                      <input class="buy__radio" type="radio" name="colour" value={c.id} checked={i === 0} />
+                      <input class="buy__radio" type="radio" name={fields.colour} value={c.label} data-id={c.id} data-pick="colour" checked={i === 0} />
                       <span class="buy__swatch" style={`--sw-body:${c.body};--sw-print:${c.print}`}>
                         <span class="buy__swatch-dot" />
                       </span>
@@ -196,9 +261,9 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
             )
           }
 
-          <!-- 2. Use -->
+          <!-- Use -->
           <fieldset class="buy__step" data-group="use" aria-describedby={uid('buy-err-use')}>
-            <legend class="buy__legend"><span class="buy__num" aria-hidden="true">2</span><span>What should it do?</span></legend>
+            <legend class="buy__legend"><span class="buy__num" aria-hidden="true">{step.use}</span><span>What should it do?</span></legend>
             <div class="buy__use-groups">
               {
                 groups.map((g) => (
@@ -209,7 +274,7 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
                     <div class="buy__chips">
                       {g.items.map((u) => (
                         <label class="buy__chip">
-                          <input class="buy__radio" type="radio" name="use" value={u.id} />
+                          <input class="buy__radio" type="radio" name={fields.use} value={u.label} data-id={u.id} data-pick="use" required />
                           <span class="buy__chip-face">
                             <svg
                               class="buy__chip-icon"
@@ -234,16 +299,17 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
             <p class="buy__err" id={uid('buy-err-use')} data-err="use" hidden></p>
           </fieldset>
 
-          <!-- 3. Details -->
+          <!-- Details -->
           <div class="buy__step" data-group="details">
-            <label class="buy__legend" for={uid('buy-details')}><span class="buy__num" aria-hidden="true">3</span><span>Your link or details</span></label>
+            <label class="buy__legend" for={uid('buy-details')}><span class="buy__num" aria-hidden="true">{step.details}</span><span>Your link or details</span></label>
             <p class="buy__help" id={uid('buy-help-details')} data-need>
               <span class="buy__help-lead">We need:</span>{' '}<span data-need-text>Pick what it should do above and we’ll tell you exactly what to put here.</span>
             </p>
             <textarea
               class="buy__input buy__textarea"
               id={uid('buy-details')}
-              name="details"
+              name={fields.details}
+              data-field="details"
               rows="3"
               required
               aria-describedby={uid('buy-help-details')}
@@ -251,9 +317,9 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
             <p class="buy__err" id={uid('buy-err-details')} data-err="details" hidden></p>
           </div>
 
-          <!-- 4. Quantity -->
+          <!-- Quantity -->
           <div class="buy__step" data-group="quantity">
-            <label class="buy__legend" for={uid('buy-qty')}><span class="buy__num" aria-hidden="true">4</span><span>How many?</span></label>
+            <label class="buy__legend" for={uid('buy-qty')}><span class="buy__num" aria-hidden="true">{step.quantity}</span><span>How many?</span></label>
             <div class="buy__qty-row">
               <div class="buy__stepper">
                 <button class="buy__stepbtn" type="button" data-qty="-1" aria-controls={uid('buy-qty')} aria-label="One fewer">
@@ -262,7 +328,8 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
                 <input
                   class="buy__qty"
                   id={uid('buy-qty')}
-                  name="quantity"
+                  name={fields.quantity}
+                  data-field="quantity"
                   type="number"
                   inputmode="numeric"
                   min="1"
@@ -277,20 +344,20 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
               </div>
               <p class="buy__total">
                 <span class="buy__total-label">Total</span>
-                <span class="buy__total-num" aria-live="polite" aria-atomic="true"><span data-total>{money(shop.price)}</span></span>
+                <span class="buy__total-num" aria-live="polite" aria-atomic="true"><span data-total>{priceText}</span></span>
               </p>
             </div>
-            <p class="buy__hint" id={uid('buy-qty-hint')}>{money(shop.price)} each, up to {shop.maxQuantity} per order.</p>
+            <p class="buy__hint" id={uid('buy-qty-hint')}>{priceText} each, up to {shop.maxQuantity} per order.</p>
             <p class="buy__err" id={uid('buy-err-quantity')} data-err="quantity" hidden></p>
           </div>
 
-          <!-- 5. Contact -->
+          <!-- Contact -->
           <fieldset class="buy__step" data-group="contact">
-            <legend class="buy__legend"><span class="buy__num" aria-hidden="true">5</span><span>Where do we reach you?</span></legend>
+            <legend class="buy__legend"><span class="buy__num" aria-hidden="true">{step.contact}</span><span>Where do we reach you?</span></legend>
             <div class="buy__pair">
               <div class="buy__field" data-group="name">
                 <label class="buy__label" for={uid('buy-name')}>Your name</label>
-                <input class="buy__input" id={uid('buy-name')} name="name" type="text" autocomplete="name" required />
+                <input class="buy__input" id={uid('buy-name')} name={fields.name} data-field="name" type="text" autocomplete="name" required />
                 <p class="buy__err" id={uid('buy-err-name')} data-err="name" hidden></p>
               </div>
               <div class="buy__field" data-group="email">
@@ -298,7 +365,8 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
                 <input
                   class="buy__input"
                   id={uid('buy-email')}
-                  name="email"
+                  name={fields.email}
+                  data-field="email"
                   type="email"
                   inputmode="email"
                   autocomplete="email"
@@ -311,10 +379,10 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
             </div>
           </fieldset>
 
-          <!-- 6. Note -->
+          <!-- Note -->
           <div class="buy__step buy__step--quiet">
-            <label class="buy__legend" for={uid('buy-note')}><span class="buy__num buy__num--sub" aria-hidden="true">6</span><span>Anything else? <span class="buy__opt">(optional)</span></span></label>
-            <input class="buy__input" id={uid('buy-note')} name="note" type="text" maxlength="280" autocomplete="off" />
+            <label class="buy__legend" for={uid('buy-note')}><span class="buy__num buy__num--sub" aria-hidden="true">{step.note}</span><span>Anything else? <span class="buy__opt">(optional)</span></span></label>
+            <input class="buy__input" id={uid('buy-note')} name={fields.note} data-field="note" type="text" maxlength="280" autocomplete="off" />
           </div>
 
           <!-- Checkout -->
@@ -325,16 +393,38 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
             </p>
             <div class="buy__actions">
               <button class="btn btn--pop btn--l buy__send" type="submit" data-send>
-                <svg class="buy__btn-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="25" height="18" rx="4"></rect><path d="M5 9.5l11 8 11-8"></path></svg>
-                Send order
-              </button>
-              <button class="btn btn--white buy__copy" type="button" data-copy>
-                <svg class="buy__btn-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="10" width="17" height="18" rx="4"></rect><path d="M6.5 21.5A3.5 3.5 0 0 1 5 19V8a4 4 0 0 1 4-4h9a3.5 3.5 0 0 1 3 1.6"></path></svg>
-                <span data-copy-label>Copy order</span>
+                <svg class="buy__btn-icon buy__send-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="25" height="18" rx="4"></rect><path d="M5 9.5l11 8 11-8"></path></svg>
+                <svg class="buy__btn-icon buy__spinner" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M16 4.5a11.5 11.5 0 1 0 11.5 11.5"></path></svg>
+                <span data-send-label>Send order</span>
               </button>
             </div>
-            <p class="buy__status" role="status" data-copy-status></p>
-            <p class="buy__note">{shop.orderNote}</p>
+            <p class="buy__note">Your order goes straight to our inbox. {shop.orderNote}</p>
+
+            <!-- Shown only if sending fails: the order is kept and the old routes are offered. -->
+            <div class="buy__fail" data-fail tabindex="-1" hidden>
+              <p class="buy__fail-title">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="var(--navy)"></circle><path d="M12 6.8v6.4" stroke="var(--pop)" stroke-width="3" stroke-linecap="round"></path><circle cx="12" cy="17.2" r="1.7" fill="var(--pop)"></circle></svg>
+                <span>That didn’t send</span>
+              </p>
+              <p data-fail-text>Something got in the way. Your order is still here, so nothing is lost. Try again, or send it one of these ways.</p>
+              <div class="buy__actions">
+                <a class="btn buy__mail" href={`mailto:${contact.email}`} data-mail>
+                  <svg class="buy__btn-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7" width="25" height="18" rx="4"></rect><path d="M5 9.5l11 8 11-8"></path></svg>
+                  Send by email instead
+                </a>
+                <button class="btn btn--white buy__copy" type="button" data-copy>
+                  <svg class="buy__btn-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="10" width="17" height="18" rx="4"></rect><path d="M6.5 21.5A3.5 3.5 0 0 1 5 19V8a4 4 0 0 1 4-4h9a3.5 3.5 0 0 1 3 1.6"></path></svg>
+                  <span data-copy-label>Copy order</span>
+                </button>
+              </div>
+              <p class="buy__status" role="status" data-copy-status></p>
+              <p class="buy__fail-hint">“Send by email instead” opens your email app with the order filled in. Press send there.</p>
+              <details class="buy__details">
+                <summary>Show my order</summary>
+                <pre class="buy__pre" data-order-text></pre>
+              </details>
+            </div>
+
             <p class="buy__ask">
               Questions first? Email <a href={`mailto:${contact.email}`}>{contact.email}</a>{
                 insta && (
@@ -350,38 +440,31 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
           </div>
         </form>
 
-        <div class="buy__live" aria-live="polite">
-          <div class="buy__done" data-done hidden>
-            <svg class="buy__done-icon" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="7" y="15" width="50" height="36" rx="8" fill="var(--white)" stroke="var(--navy)" stroke-width="4"></rect>
-              <path d="M10 19l22 16 22-16" stroke="var(--navy)" stroke-width="4"></path>
-              <path d="M50 4l-3 7M58 10l-7 3M60 22h-6" stroke="var(--navy)" stroke-width="3.5"></path>
-            </svg>
-            <h4 class="title title--s buy__done-title" tabindex="-1" data-done-title>Nearly there!</h4>
-            <p class="buy__done-lead">Your email app should have opened with your order filled in. Press send and it’s on its way to us.</p>
-            <p class="buy__done-summary" data-done-summary></p>
-            <p class="buy__done-note">{shop.orderNote}</p>
-            <div class="buy__done-box">
-              <p>
-                Nothing opened? Copy your order and email it to <a href={`mailto:${contact.email}`} class="buy__done-mail">{contact.email}</a>
-              </p>
-              <div class="buy__actions">
-                <button class="btn btn--white buy__copy" type="button" data-copy>
-                  <svg class="buy__btn-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="10" width="17" height="18" rx="4"></rect><path d="M6.5 21.5A3.5 3.5 0 0 1 5 19V8a4 4 0 0 1 4-4h9a3.5 3.5 0 0 1 3 1.6"></path></svg>
-                  <span data-copy-label>Copy order</span>
-                </button>
-                <a class="btn buy__again" href={`mailto:${contact.email}`} data-again>Open email again</a>
-              </div>
-              <p class="buy__status" role="status" data-copy-status></p>
-              <details class="buy__details">
-                <summary>Show my order</summary>
-                <pre class="buy__pre" data-order-text></pre>
-              </details>
+        <p class="sr-only" role="status" aria-live="polite" data-live></p>
+
+        <div class="buy__done" data-done hidden>
+          <svg class="buy__done-icon" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="17" width="46" height="34" rx="8" fill="var(--white)" stroke="var(--navy)" stroke-width="4"></rect>
+            <path d="M8 21l20 15 20-15" stroke="var(--navy)" stroke-width="4"></path>
+            <circle cx="48" cy="17" r="13" fill="var(--pop)" stroke="var(--navy)" stroke-width="4"></circle>
+            <path d="M42 17.5l4.2 4.2 8-8.6" stroke="var(--navy)" stroke-width="4"></path>
+          </svg>
+          <h4 class="title title--s buy__done-title" tabindex="-1" data-done-title>Order sent!</h4>
+          <p class="buy__done-lead" data-done-lead>Thanks! Your order is with us.</p>
+          <p class="buy__done-summary" data-done-summary></p>
+          <p class="buy__done-note">
+            <span data-done-reach>Watch your inbox at the email address you gave.</span>{' '}{shop.orderNote}
+          </p>
+          <div class="buy__done-box">
+            <div class="buy__actions">
+              <button class="btn btn--white" type="button" data-another>
+                <svg class="buy__btn-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" aria-hidden="true"><path d="M16 6v20M6 16h20"></path></svg>
+                Order another
+              </button>
             </div>
-            <button class="buy__edit" type="button" data-edit>
-              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7L11 16l9 9"></path></svg>
-              Change my order
-            </button>
+            <p class="buy__ask">
+              Something wrong with your order? Email <a href={`mailto:${contact.email}`}>{contact.email}</a>.
+            </p>
           </div>
         </div>
       </div>
@@ -608,19 +691,26 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
     z-index: 3;
   }
   .buy__burst {
-    width: clamp(84px, calc(var(--kc-w) * 0.62), 132px);
+    --burst-w: clamp(92px, calc(var(--kc-w) * 0.62), 136px);
+    width: var(--burst-w);
     rotate: 10deg;
   }
+  .buy__burst :global(.burst__content) {
+    max-width: 74%;
+  }
+  /* The price sets its own size from how many characters it has,
+     so "€6", "€6.99" and "€12.50" all sit inside the burst. */
   .buy__price-num {
     display: block;
-    font-size: clamp(1.4rem, calc(var(--kc-w) * 0.15), 2.3rem);
+    font-size: min(2.3rem, calc(var(--burst-w) * 1.12 / max(var(--price-len, 2), 2.6)));
+    letter-spacing: -0.01em;
   }
   .buy__price-each {
     display: block;
     margin-top: 0.1em;
     font-family: var(--font-marker);
     font-weight: 800;
-    font-size: clamp(0.72rem, calc(var(--kc-w) * 0.06), 0.95rem);
+    font-size: clamp(0.7rem, calc(var(--kc-w) * 0.06), 0.95rem);
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }
@@ -719,7 +809,7 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
     pointer-events: none;
   }
 
-  /* 1. design cards */
+  /* design cards (only rendered when there is more than one design) */
   .buy__designs {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
@@ -823,7 +913,7 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
     border-color: var(--navy);
   }
 
-  /* 2. use chips */
+  /* use chips */
   .buy__use-groups {
     display: grid;
     gap: 16px;
@@ -900,7 +990,7 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
       0 0 0 7px var(--navy);
   }
 
-  /* 3. text inputs */
+  /* text inputs */
   .buy__help {
     font-size: var(--step--1);
     color: var(--ink-soft);
@@ -952,7 +1042,7 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
     align-content: start;
   }
 
-  /* 4. stepper */
+  /* stepper */
   .buy__qty-row {
     display: flex;
     flex-wrap: wrap;
@@ -1148,12 +1238,104 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
     color: var(--ink-soft);
     overflow-wrap: anywhere;
   }
-  .buy__ask a,
-  .buy__done-mail {
+  .buy__ask a {
     color: var(--navy);
     font-weight: 650;
     text-decoration-thickness: 2px;
     text-underline-offset: 3px;
+  }
+
+  /* No-JS return trip: FormSubmit sends people back to #order-sent, and :target shows this. */
+  .buy__sent-flag {
+    display: none;
+    padding: 12px 18px;
+    background: var(--pop);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-s);
+    box-shadow: 0 4px 0 var(--navy);
+    font-weight: 650;
+    scroll-margin-top: 120px;
+  }
+  .buy__sent-flag:target {
+    display: block;
+  }
+  /* Bot trap: off screen for people, present for scripts that fill every field. */
+  .buy__honey {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  /* sending */
+  .buy__spinner {
+    display: none;
+  }
+  .buy__send[aria-disabled='true'] {
+    opacity: 1;
+    --btn-bg: var(--white);
+    translate: 0 3px;
+    box-shadow: 0 3px 0 var(--navy);
+  }
+  .buy__send[aria-disabled='true'] .buy__send-icon {
+    display: none;
+  }
+  .buy__send[aria-disabled='true'] .buy__spinner {
+    display: block;
+    animation: buy-spin 0.7s linear infinite;
+  }
+  @keyframes buy-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .buy__send[aria-disabled='true'] .buy__spinner {
+      animation: none;
+    }
+  }
+
+  /* sending failed */
+  .buy__fail {
+    display: grid;
+    gap: 14px;
+    padding: clamp(16px, 3vw, 24px);
+    background: var(--white);
+    border: var(--line) dashed var(--navy);
+    border-radius: var(--r-m);
+    overflow-wrap: anywhere;
+  }
+  .buy__fail[hidden] {
+    display: none;
+  }
+  .buy__fail:focus {
+    outline: none;
+  }
+  .buy__fail:focus-visible {
+    box-shadow:
+      0 0 0 4px var(--pop),
+      0 0 0 7px var(--navy);
+  }
+  .buy__fail-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-bubble);
+    font-size: var(--step-1);
+    line-height: 1.1;
+    color: var(--navy);
+  }
+  .buy__fail-title svg {
+    flex: none;
+    width: 30px;
+  }
+  .buy__fail-hint {
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+  .buy__fail .buy__status:empty {
+    margin-top: -14px;
   }
 
   /* success */
@@ -1234,21 +1416,6 @@ const iconFor = (id: string) => icons[id] ?? icons.reviews;
     font-size: 0.95rem;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-  }
-  .buy__edit {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 0 6px;
-    font-weight: 650;
-    color: var(--navy);
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
-  }
-  .buy__edit svg {
-    width: 20px;
   }
 
   /* ---------- Desktop: preview sticks beside the form ---------- */

@@ -211,7 +211,7 @@ export const tutorial = {
   tips: [
     'On iPhone, hold the keychain near the top edge. On most Android phones the sweet spot is the middle of the back.',
     'Thick or metal phone cases can block the tap. Try without the case if nothing happens.',
-    'For music or sleep mode on iPhone, use the Shortcuts app: Automation → New → NFC, scan your keychain, then pick what should happen.',
+    'For music or sleep mode on iPhone, set up an automation once in the Shortcuts app, and your keychain starts it with a tap.',
   ],
 };
 
@@ -246,6 +246,6 @@ export const faqs = [
   },
   {
     q: 'How do I order?',
-    a: 'Pick your design and what you’d like it to do in the shop section, then send us the order. We’ll confirm it and arrange payment and collection with you.',
+    a: 'Pick what you want your keychain to do in the shop section, add your link or details, and press Send order. It comes straight to us, and we’ll email you to confirm it and arrange payment and collection.',
   },
 ];

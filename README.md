@@ -23,12 +23,10 @@ Almost everything you'd want to edit is in **one file: [`src/data/site.ts`](src/
 
 ### Before launch
 
-These were not in the original brief and are marked `PLACEHOLDER` in `site.ts`:
+Still marked `PLACEHOLDER` in `site.ts`:
 
 | What | Where | Now |
 |---|---|---|
-| Price per keychain | `shop.price` | `6` (a guess) |
-| Email that receives orders | `contact.email` | `hello@quicklink.example` (not real) |
 | Instagram | `contact.instagram` | empty, so the link is hidden |
 | Team members | `about.team` | empty, so no name badges show |
 | School name | `about.school` | empty, so it isn't mentioned |
@@ -36,11 +34,17 @@ These were not in the original brief and are marked `PLACEHOLDER` in `site.ts`:
 
 Also worth a read before launch: the FAQ answers and the tutorial steps, to make sure they match how your keychains behave.
 
-More print colours? Add them to `shop.colours` and a colour picker appears in the shop.
+More print colours? Add them to `shop.colours` and a colour picker appears in the shop. More designs? Add them to `shop.designs` and the design picker comes back.
+
+The price (`shop.price`, €6.99) and the order email (`contact.email`, quicklinkworks@gmail.com) are set.
 
 ### How orders work
 
-There is no payment system or server. The order form builds a tidy summary and opens the visitor's email app, addressed to `contact.email`, with the order filled in. They press send, and the team replies to arrange payment and collection. A "Copy order" button covers people whose email app doesn't open.
+There is no payment system and no server of our own. When someone presses "Send order", the form posts the order to [FormSubmit](https://formsubmit.co) (`contact.orderEndpoint`), which emails it straight to quicklinkworks@gmail.com. Reply to that email to reach the customer, then arrange payment and collection.
+
+**One-time setup:** the very first order sends an "Activate form" email from FormSubmit to quicklinkworks@gmail.com, and that first order is not delivered. Click the activate link once, ideally by placing a test order yourself right after the site goes live. Every order after that arrives straight away. Check the spam folder if it doesn't show up.
+
+If sending fails (no connection, FormSubmit down), the visitor gets a button that opens their email app with the order filled in, and a "Copy order" button.
 
 ## Put it online
 
@@ -57,6 +61,8 @@ Once you have a web address, set `site` in `astro.config.mjs` so link previews u
 ```
 src/
   data/site.ts          all content and settings
+  data/shortcuts.ts     the music & sleep mode guide (iPhone Shortcuts steps)
+  assets/brand/         the logo (logo.png, and logo-sticker.png with a white outline)
   styles/global.css     colours, type, buttons, shared helpers
   scripts/motion.ts     animation kit (eases, sparks, ripple, scroll reveals)
   components/           Keychain, Wordmark, Cloud, Burst, Doodle, Seam, Nav

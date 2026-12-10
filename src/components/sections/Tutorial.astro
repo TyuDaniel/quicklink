@@ -9,15 +9,37 @@
  * JS (src/scripts/sections/tutorial.ts) adds: rubbery screen swaps, each
  * step's little animation, autoplay, arrow keys and the live announcement.
  * With JS off the phone shows step 1 and the list is complete.
+ *
+ * The third Handy tip opens a second walkthrough in a <dialog>: a drawn iPhone
+ * going through Apple's Shortcuts app for the music and sleep mode routines.
+ * Its content is src/data/shortcuts.ts. With JS off the same steps are written
+ * out under the tips instead.
  */
 import Cloud from '../Cloud.astro';
 import Doodle from '../Doodle.astro';
 import Keychain from '../Keychain.astro';
 import { tutorial } from '../../data/site';
+import { routines, tagName, triggerRows, guideNotes } from '../../data/shortcuts';
 
 const { intro, app, appNote, steps, tips } = tutorial;
 const total = steps.length;
 const exampleLink = 'yourlink.ie/hello';
+
+/**
+ * The contactless symbol: four concentric arcs, growing, opening to the right.
+ * Same proportions as Keychain.astro (radii 22/45/68/91, stroke 16), scaled by `s`
+ * around the arcs' shared centre (cx, cy).
+ */
+const contactless = (cx: number, cy: number, s: number) =>
+  [0, 1, 2, 3].map((k) => {
+    const r = (22 + 23 * k) * s;
+    const a = (42 * Math.PI) / 180;
+    const x = (cx + r * Math.cos(a)).toFixed(1);
+    const dy = r * Math.sin(a);
+    return `M${x} ${(cy - dy).toFixed(1)} A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x} ${(cy + dy).toFixed(1)}`;
+  });
+
+const guideTotal = routines[0].steps.length;
 ---
 
 <section id="tutorial" class="section world-sky tutorial" aria-labelledby="tutorial-title">
@@ -38,10 +60,8 @@ const exampleLink = 'yourlink.ie/hello';
           <svg class="tut-app__tile" viewBox="0 0 48 48" aria-hidden="true">
             <rect x="4" y="5" width="40" height="40" rx="12" fill="var(--navy)"></rect>
             <rect x="3" y="2" width="40" height="40" rx="12" fill="var(--blue)" stroke="var(--navy)" stroke-width="3"></rect>
-            <g fill="none" stroke="var(--white)" stroke-width="3.6" stroke-linecap="round">
-              <path d="M17 17 A7 7 0 0 1 17 27"></path>
-              <path d="M22.5 12.5 A13 13 0 0 1 22.5 31.5"></path>
-              <path d="M28 8.5 A19 19 0 0 1 28 35.5"></path>
+            <g fill="none" stroke="var(--white)" stroke-width="3.1" stroke-linecap="round">
+              {contactless(12.3, 22, 0.2).map((d) => <path d={d} />)}
             </g>
           </svg>
           <span>
@@ -92,11 +112,9 @@ const exampleLink = 'yourlink.ie/hello';
                   <span class="s1-slot">
                     <span class="s1-app" data-s1-app>
                       <svg viewBox="0 0 40 40">
-                        <g fill="none" stroke="var(--white)" stroke-width="4" stroke-linecap="round">
-                          <path d="M14 15 A7 7 0 0 1 14 25"></path>
-                          <path d="M20 10 A13 13 0 0 1 20 30"></path>
-                          <path d="M26 6 A19 19 0 0 1 26 34"></path>
-                        </g>
+                        <g fill="none" stroke="var(--white)" stroke-width="3.4" stroke-linecap="round">
+                        {contactless(8.2, 20, 0.22).map((d) => <path d={d} />)}
+                      </g>
                       </svg>
                     </span>
                   </span>
@@ -104,10 +122,8 @@ const exampleLink = 'yourlink.ie/hello';
                 <div class="s1-sheet" data-s1-sheet>
                   <span class="s1-sheet__tile">
                     <svg viewBox="0 0 40 40">
-                      <g fill="none" stroke="var(--white)" stroke-width="4" stroke-linecap="round">
-                        <path d="M14 15 A7 7 0 0 1 14 25"></path>
-                        <path d="M20 10 A13 13 0 0 1 20 30"></path>
-                        <path d="M26 6 A19 19 0 0 1 26 34"></path>
+                      <g fill="none" stroke="var(--white)" stroke-width="3.4" stroke-linecap="round">
+                        {contactless(8.2, 20, 0.22).map((d) => <path d={d} />)}
                       </g>
                     </svg>
                   </span>
@@ -195,10 +211,8 @@ const exampleLink = 'yourlink.ie/hello';
                 </span>
                 <span class="s5-target">
                   <svg viewBox="0 0 100 100" class="s5-waves" data-s5-waves>
-                    <g fill="none" stroke="var(--blue)" stroke-width="9" stroke-linecap="round">
-                      <path d="M34 38 A16 16 0 0 1 34 62"></path>
-                      <path d="M48 26 A32 32 0 0 1 48 74"></path>
-                      <path d="M62 14 A48 48 0 0 1 62 86"></path>
+                    <g fill="none" stroke="var(--blue)" stroke-width="8.6" stroke-linecap="round">
+                      {contactless(20.6, 50, 0.55).map((d) => <path d={d} />)}
                     </g>
                   </svg>
                   <svg viewBox="0 0 100 100" class="s5-tick" data-s5-tick>
@@ -327,19 +341,364 @@ const exampleLink = 'yourlink.ie/hello';
           </svg>
           <p>{tips[1]}</p>
         </li>
-        <li class="tut-note tut-note--card" style="--tilt:-1.2deg">
+        <li class="tut-note tut-note--card tut-note--go" style="--tilt:-1.2deg">
           <span class="tut-note__tape tut-note__tape--r" aria-hidden="true"></span>
-          <svg class="tut-note__doodle" viewBox="0 0 64 64" aria-hidden="true">
-            <g fill="none" stroke="var(--navy)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M24 46 V12 L50 6 V40"></path>
-              <path d="M24 20 L50 14"></path>
-            </g>
-            <ellipse cx="17" cy="47" rx="8" ry="6.5" fill="var(--blue)" stroke="var(--navy)" stroke-width="3.5"></ellipse>
-            <ellipse cx="43" cy="41" rx="8" ry="6.5" fill="var(--blue)" stroke="var(--navy)" stroke-width="3.5"></ellipse>
-          </svg>
-          <p>{tips[2]}</p>
+          <!-- A link so it still goes somewhere with JS off; the script turns it into the dialog's button. -->
+          <a class="tut-note__link" href="#sc-steps" data-sc-open>
+            <svg class="tut-note__doodle" viewBox="0 0 64 64" aria-hidden="true">
+              <g fill="none" stroke="var(--navy)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M24 46 V12 L50 6 V40"></path>
+                <path d="M24 20 L50 14"></path>
+              </g>
+              <ellipse cx="17" cy="47" rx="8" ry="6.5" fill="var(--blue)" stroke="var(--navy)" stroke-width="3.5"></ellipse>
+              <ellipse cx="43" cy="41" rx="8" ry="6.5" fill="var(--blue)" stroke="var(--navy)" stroke-width="3.5"></ellipse>
+            </svg>
+            <span class="tut-note__body">
+              <p>{tips[2]}</p>
+              <span class="tut-note__go">
+                Show me how
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 H19 M13 5.5 L19.5 12 L13 18.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+            </span>
+          </a>
         </li>
       </ul>
+
+      <!-- JS off: the dialog can't open, so the same steps are written out here. -->
+      <noscript>
+        <div class="sc-plain" id="sc-steps">
+          <h3 class="title title--s">Music &amp; sleep mode, step by step</h3>
+          <p>{guideNotes.versions}</p>
+          {
+            routines.map((r) => (
+              <>
+                <h4>{r.label}</h4>
+                <ol>
+                  {r.steps.map((st) => (
+                    <li>
+                      <b>{st.title}.</b> {st.text}
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ))
+          }
+          <h4>{guideNotes.newerTitle}</h4>
+          <p>{guideNotes.newerIntro}</p>
+          <ol>
+            {guideNotes.newer.map((t) => <li>{t}</li>)}
+          </ol>
+        </div>
+      </noscript>
+
+      <!-- ============ The guide: a drawn iPhone walks through Shortcuts ============ -->
+      <dialog class="sc" data-sc data-routine="music" aria-labelledby="sc-title">
+        <header class="sc-head">
+          <h3 class="sc-title" id="sc-title">Music &amp; sleep mode</h3>
+          <div class="sc-seg" role="group" aria-label="Which routine?">
+            {
+              routines.map((r, i) => (
+                <button class="sc-seg__btn" type="button" data-sc-routine={r.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+                  {r.id === 'music' ? (
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5 V5.5 L19 3.5 V15.5 M9 9 L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="6.5" cy="17.8" rx="3" ry="2.5" fill="currentColor"></ellipse><ellipse cx="16.5" cy="15.8" rx="3" ry="2.5" fill="currentColor"></ellipse></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5 A8.5 8.5 0 1 1 9.5 4.5 A6.8 6.8 0 0 0 19.5 14.5 Z" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"></path></svg>
+                  )}
+                  {r.label}
+                </button>
+              ))
+            }
+          </div>
+          <button class="sc-close" type="button" data-sc-close aria-label="Close the guide">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"></path></svg>
+          </button>
+        </header>
+
+        <div class="sc-body" data-sc-body>
+          <div class="sc-stage" aria-hidden="true">
+            <div class="sc-kc" data-sc-kc>
+              <Keychain face="nfc" discOnly />
+            </div>
+            <div class="sc-phone" data-sc-phone>
+              <span class="tut-phone__btn tut-phone__btn--a"></span>
+              <span class="tut-phone__btn tut-phone__btn--b"></span>
+              <div class="sc-screen">
+                <div class="i-status">
+                  <b>9:41</b>
+                  <span class="i-island"></span>
+                  <span class="i-status__r"><i class="i-sig"></i><i class="i-bat"></i></span>
+                </div>
+
+                <!-- 1. Automation tab -->
+                <div class="sc-scr" data-sc-scr="0">
+                  <div class="i-nav">
+                    <span></span>
+                    <span class="i-plus sc-press" data-n="2">+</span>
+                  </div>
+                  <div class="i-large">Automation</div>
+                  <div class="i-empty" data-in>
+                    <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="4"></circle><path d="M24 14 V24 L31 29" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    <span class="i-btn">New Automation</span>
+                  </div>
+                  <div class="i-tabs">
+                    <span><svg viewBox="0 0 24 24"><path d="M12 4 L21 9 L12 14 L3 9 Z M5 14 L12 18 L19 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></svg>Shortcuts</span>
+                    <span class="is-on sc-press" data-n="1"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"></circle><path d="M12 7.5 V12 L15.5 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>Automation</span>
+                    <span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"></rect><rect x="13" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"></rect><rect x="4" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"></rect><rect x="13" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"></rect></svg>Gallery</span>
+                  </div>
+                </div>
+
+                <!-- 2. Trigger list, NFC -->
+                <div class="sc-scr" data-sc-scr="1" hidden>
+                  <div class="i-nav i-nav--title">
+                    <span class="i-link">Cancel</span>
+                    <b>Personal Automation</b>
+                    <span></span>
+                  </div>
+                  <div class="i-search"><i class="i-mag"></i>Search</div>
+                  <div class="i-group">
+                    {
+                      triggerRows.map((t, k) => (
+                        <span class:list={['i-row', t === 'NFC' && 'sc-press']} data-in>
+                          <i class="i-ico" style={`--c:${['#007aff', '#007aff', '#007aff', '#5856d6', '#ff9500', '#ffcc00'][k]}`}>
+                            {t === 'NFC' && (
+                              <svg viewBox="0 0 40 40"><g fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round">{contactless(8.2, 20, 0.22).map((d) => <path d={d} />)}</g></svg>
+                            )}
+                          </i>
+                          {t}
+                          <i class="i-chev"></i>
+                        </span>
+                      ))
+                    }
+                  </div>
+                </div>
+
+                <!-- 3. Scan -->
+                <div class="sc-scr" data-sc-scr="2" hidden>
+                  <div class="i-nav i-nav--title">
+                    <span class="i-link">Cancel</span>
+                    <b>When</b>
+                    <span class="i-link i-link--off">Next</span>
+                  </div>
+                  <div class="i-group" data-in>
+                    <span class="i-row">NFC Tag<span class="i-link i-end sc-press">Scan</span></span>
+                  </div>
+                  <div class="i-group" data-in>
+                    <span class="i-row">Run After Confirmation<i class="i-tick"></i></span>
+                    <span class="i-row">Run Immediately</span>
+                  </div>
+                  <div class="i-sheet" data-sc-sheet>
+                    <b>Ready to Scan</b>
+                    <svg viewBox="0 0 64 64"><rect x="24" y="8" width="26" height="48" rx="6" fill="none" stroke="#007aff" stroke-width="4"></rect><g fill="none" stroke="#007aff" stroke-width="4" stroke-linecap="round"><path d="M16 24 A10 10 0 0 0 16 40"></path><path d="M9 18 A19 19 0 0 0 9 46"></path></g></svg>
+                    <span class="i-sheet__btn">Cancel</span>
+                  </div>
+                </div>
+
+                <!-- 4. Name This Tag -->
+                <div class="sc-scr sc-scr--dim" data-sc-scr="3" hidden>
+                  <div class="i-nav i-nav--title">
+                    <span class="i-link">Cancel</span>
+                    <b>When</b>
+                    <span class="i-link i-link--off">Next</span>
+                  </div>
+                  <div class="i-group">
+                    <span class="i-row">NFC Tag<span class="i-link i-end">Scan</span></span>
+                  </div>
+                  <div class="i-shade"></div>
+                  <div class="i-alert" data-sc-alert>
+                    <b>Name This Tag</b>
+                    <span class="i-field"><span data-sc-type>{tagName}</span><i class="i-caret"></i></span>
+                    <span class="i-alert__btns">
+                      <span>Cancel</span>
+                      <span class="sc-press"><b>OK</b></span>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- 5. Run Immediately -->
+                <div class="sc-scr" data-sc-scr="4" hidden>
+                  <div class="i-nav i-nav--title">
+                    <span class="i-link">Cancel</span>
+                    <b>When</b>
+                    <span class="i-link sc-press" data-n="2"><b>Next</b></span>
+                  </div>
+                  <div class="i-group" data-in>
+                    <span class="i-row">NFC Tag<span class="i-end i-grey">{tagName}</span></span>
+                  </div>
+                  <div class="i-group" data-in>
+                    <span class="i-row">Run After Confirmation</span>
+                    <span class="i-row sc-press" data-n="1">Run Immediately<i class="i-tick" data-sc-tick></i></span>
+                  </div>
+                  <div class="i-group" data-in>
+                    <span class="i-row">Notify When Run<i class="i-toggle"></i></span>
+                  </div>
+                </div>
+
+                <!-- 6. New Blank Automation -->
+                <div class="sc-scr" data-sc-scr="5" hidden>
+                  <div class="i-nav i-nav--title">
+                    <span class="i-link">‹ Back</span>
+                    <b></b>
+                    <span></span>
+                  </div>
+                  <div class="i-cap" data-in>Get Started</div>
+                  <div class="i-group" data-in>
+                    <span class="i-row sc-press"><i class="i-ico i-ico--plus" style="--c:#007aff">+</i>New Blank Automation</span>
+                  </div>
+                  <div class="i-cap" data-in>My Shortcuts</div>
+                  <div class="i-group" data-in>
+                    <span class="i-row"><i class="i-ico" style="--c:#ff9500"></i><i class="i-bar" style="width:46%"></i></span>
+                    <span class="i-row"><i class="i-ico" style="--c:#34c759"></i><i class="i-bar" style="width:58%"></i></span>
+                    <span class="i-row"><i class="i-ico" style="--c:#5856d6"></i><i class="i-bar" style="width:38%"></i></span>
+                  </div>
+                </div>
+
+                <!-- 7. Search for the action -->
+                <div class="sc-scr" data-sc-scr="6" hidden>
+                  <div class="i-nav i-nav--title">
+                    <span></span>
+                    <b>Add Action</b>
+                    <span class="i-link">Cancel</span>
+                  </div>
+                  <div class="i-search i-search--on">
+                    <i class="i-mag"></i>
+                    {routines.map((r) => <span class={`r-${r.id}`} data-sc-type>{r.action}</span>)}
+                    <i class="i-caret"></i>
+                  </div>
+                  <div class="i-group" data-in>
+                    <span class="i-row sc-press">
+                      <i class="i-ico r-music" style="--c:#ff2d55"><svg viewBox="0 0 24 24"><path d="M9 17.5 V6 L18 4 V15.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="6.8" cy="17.6" rx="2.8" ry="2.3" fill="#fff"></ellipse><ellipse cx="15.8" cy="15.6" rx="2.8" ry="2.3" fill="#fff"></ellipse></svg></i>
+                      <i class="i-ico r-sleep" style="--c:#5856d6"><svg viewBox="0 0 24 24"><path d="M19 14.5 A8 8 0 1 1 9.5 5 A6.4 6.4 0 0 0 19 14.5 Z" fill="#fff"></path></svg></i>
+                      {routines.map((r) => <span class={`r-${r.id}`}>{r.action}</span>)}
+                    </span>
+                    <span class="i-row"><i class="i-ico" style="--c:#8e8e93"></i><i class="i-bar" style="width:52%"></i></span>
+                    <span class="i-row"><i class="i-ico" style="--c:#8e8e93"></i><i class="i-bar" style="width:40%"></i></span>
+                  </div>
+                </div>
+
+                <!-- 8. Set the action up, Done -->
+                <div class="sc-scr" data-sc-scr="7" hidden>
+                  <div class="i-nav i-nav--title">
+                    <span></span>
+                    <b class="i-small">When “{tagName}” is detected</b>
+                    <span class="i-link sc-press" data-n="2"><b>Done</b></span>
+                  </div>
+                  <div class="i-card" data-in>
+                    <i class="i-ico r-music" style="--c:#ff2d55"><svg viewBox="0 0 24 24"><path d="M9 17.5 V6 L18 4 V15.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="6.8" cy="17.6" rx="2.8" ry="2.3" fill="#fff"></ellipse><ellipse cx="15.8" cy="15.6" rx="2.8" ry="2.3" fill="#fff"></ellipse></svg></i>
+                    <i class="i-ico r-sleep" style="--c:#5856d6"><svg viewBox="0 0 24 24"><path d="M19 14.5 A8 8 0 1 1 9.5 5 A6.4 6.4 0 0 0 19 14.5 Z" fill="#fff"></path></svg></i>
+                    {
+                      routines.map((r) => (
+                        <span class={`i-sentence r-${r.id}`}>
+                          {r.sentence.map((w) =>
+                            w.token ? (
+                              <span class:list={['i-token', w.press && 'sc-press']} data-n={w.press ? '1' : undefined} data-sc-token={w.press ? r.placeholder : undefined}>
+                                {w.word}
+                              </span>
+                            ) : (
+                              <span>{w.word}</span>
+                            ),
+                          )}
+                        </span>
+                      ))
+                    }
+                  </div>
+                  <div class="i-search i-search--foot"><i class="i-mag"></i>Search Actions</div>
+                </div>
+
+                <!-- 9. Saved: back on the Automation list -->
+                <div class="sc-scr" data-sc-scr="8" hidden>
+                  <div class="i-nav">
+                    <span></span>
+                    <span class="i-plus">+</span>
+                  </div>
+                  <div class="i-large">Automation</div>
+                  <div class="i-group">
+                    <span class="i-row i-row--tall sc-press" data-sc-saved>
+                      <i class="i-ico" style="--c:#007aff"><svg viewBox="0 0 40 40"><g fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round">{contactless(8.2, 20, 0.22).map((d) => <path d={d} />)}</g></svg></i>
+                      <span class="i-two">
+                        <b>When “{tagName}” is detected</b>
+                        {routines.map((r) => <small class={`r-${r.id}`}>{r.action}</small>)}
+                      </span>
+                      <i class="i-chev"></i>
+                    </span>
+                  </div>
+                  <div class="i-tabs">
+                    <span><svg viewBox="0 0 24 24"><path d="M12 4 L21 9 L12 14 L3 9 Z M5 14 L12 18 L19 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"></path></svg>Shortcuts</span>
+                    <span class="is-on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"></circle><path d="M12 7.5 V12 L15.5 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>Automation</span>
+                    <span><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"></rect><rect x="13" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"></rect><rect x="4" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"></rect><rect x="13" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"></rect></svg>Gallery</span>
+                  </div>
+                </div>
+
+                <!-- 10. Test it -->
+                <div class="sc-scr sc-scr--home" data-sc-scr="9" hidden>
+                  <div class="i-clock">9:41</div>
+                  <div class="i-result" data-sc-result>
+                    <i class="i-ico r-music" style="--c:#ff2d55"><svg viewBox="0 0 24 24"><path d="M9 17.5 V6 L18 4 V15.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path><ellipse cx="6.8" cy="17.6" rx="2.8" ry="2.3" fill="#fff"></ellipse><ellipse cx="15.8" cy="15.6" rx="2.8" ry="2.3" fill="#fff"></ellipse></svg></i>
+                    <i class="i-ico r-sleep" style="--c:#5856d6"><svg viewBox="0 0 24 24"><path d="M19 14.5 A8 8 0 1 1 9.5 5 A6.4 6.4 0 0 0 19 14.5 Z" fill="#fff"></path></svg></i>
+                    {
+                      routines.map((r) => (
+                        <span class={`i-two r-${r.id}`}>
+                          <b>{r.result.title}</b>
+                          <small>{r.result.line}</small>
+                        </span>
+                      ))
+                    }
+                    <span class="i-eq r-music"><i></i><i></i><i></i><i></i></span>
+                  </div>
+                  <div class="i-hint">
+                    <svg viewBox="0 0 24 24"><path d="M12 20 V5 M6 10 L12 4 L18 10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    Keychain here
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sc-side">
+            <p class="sc-count">
+              <span class="sc-count__n" data-sc-n>1</span>
+              <span class="sc-count__of">of {guideTotal}</span>
+              <span class="sc-dots" aria-hidden="true">
+                {Array.from({ length: guideTotal }, (_, k) => <i data-sc-dot={k} data-on={k === 0 ? '' : undefined} />)}
+              </span>
+            </p>
+            {
+              routines.map((r, ri) => (
+                <ol class="sc-steps" data-sc-list={r.id} aria-label={`${r.label}: steps`} hidden={ri !== 0}>
+                  {r.steps.map((st, k) => (
+                    <li data-sc-step={k} hidden={k !== 0}>
+                      <h4 class="sc-step__h">{st.title}</h4>
+                      <p class="sc-step__p">{st.text}</p>
+                    </li>
+                  ))}
+                </ol>
+              ))
+            }
+          </div>
+
+          <div class="sc-foot">
+            <button class="btn btn--white tut-ctl" type="button" data-sc-prev aria-disabled="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              Back
+            </button>
+            <button class="btn btn--pop tut-ctl sc-next" type="button" data-sc-next>
+              <span data-sc-next-lbl>Next</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+          </div>
+
+          <div class="sc-extra">
+            <p class="sc-ver">{guideNotes.versions}</p>
+            <details class="sc-newer">
+              <summary>{guideNotes.newerTitle}</summary>
+              <p>{guideNotes.newerIntro}</p>
+              <ol>
+                {guideNotes.newer.map((t) => <li>{t}</li>)}
+              </ol>
+            </details>
+          </div>
+        </div>
+        <p class="sr-only" aria-live="polite" data-sc-live></p>
+      </dialog>
     </div>
   </div>
 </section>
@@ -1394,6 +1753,1066 @@ const exampleLink = 'yourlink.ie/hello';
     right: 18px;
     translate: none;
     rotate: 8deg;
+  }
+
+  /* ==========================================================================
+     Tip 3 is a button: it opens the Music & sleep mode guide
+     ========================================================================== */
+  .tut-note__link {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    color: inherit;
+    text-decoration: none;
+  }
+  /* The whole note is the target */
+  .tut-note__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .tut-note__link:focus-visible {
+    outline: none;
+  }
+  .tut-note--go:has(.tut-note__link:focus-visible) {
+    outline: 3px solid var(--navy);
+    outline-offset: 4px;
+  }
+  .tut-note__body {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+  .tut-note__go {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 18px;
+    font-family: var(--font-bubble);
+    font-size: 1.1rem;
+    line-height: 1;
+    color: var(--navy);
+    background: var(--pop);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-pill);
+    box-shadow: 0 4px 0 var(--navy);
+    transition:
+      translate 0.2s var(--ease-pop),
+      box-shadow 0.2s var(--ease-pop);
+  }
+  .tut-note__go svg {
+    width: 1.05em;
+    transition: translate 0.25s var(--ease-pop);
+  }
+  .tut-note--go:hover .tut-note__go svg {
+    translate: 4px 0;
+  }
+  .tut-note--go:active .tut-note__go {
+    translate: 0 3px;
+    box-shadow: 0 1px 0 var(--navy);
+  }
+
+  /* Written steps, only rendered with JS off */
+  .sc-plain {
+    margin-top: 40px;
+    padding: 24px;
+    max-width: 46rem;
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-m);
+    box-shadow: var(--drop-side);
+  }
+  .sc-plain > p {
+    margin-top: 10px;
+  }
+  .sc-plain h4 {
+    margin: 18px 0 6px;
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    font-size: var(--step-1);
+  }
+  .sc-plain ol {
+    margin: 0;
+    padding-left: 1.4em;
+  }
+  .sc-plain li {
+    margin-bottom: 6px;
+  }
+
+  /* ==========================================================================
+     The guide dialog
+     ========================================================================== */
+  .sc {
+    --scw: clamp(220px, min(28vw, calc((100dvh - 250px) / 2.02)), 300px); /* drawn iPhone width */
+    width: min(1020px, calc(100vw - 48px));
+    max-width: none;
+    max-height: calc(100dvh - 40px);
+    padding: 0;
+    color: var(--navy);
+    background: var(--sky);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-l);
+    box-shadow: 10px 12px 0 var(--navy);
+    overflow: hidden;
+  }
+  .sc[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .sc::backdrop {
+    background: oklch(0.23 0.1 263.4 / 0.78);
+  }
+  /* Words and icons that differ between the two routines */
+  .sc[data-routine='music'] .r-sleep,
+  .sc[data-routine='sleep'] .r-music {
+    display: none !important;
+  }
+
+  /* ---------- Head: title, toggle, close ---------- */
+  .sc-head {
+    display: flex;
+    align-items: center;
+    gap: 12px 20px;
+    padding: 14px 16px 14px 26px;
+    background: var(--white);
+    border-bottom: var(--line) solid var(--navy);
+  }
+  .sc-title {
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    font-size: var(--step-1);
+    line-height: 1.1;
+    margin-right: auto;
+  }
+  .sc-seg {
+    display: flex;
+    padding: 4px;
+    gap: 4px;
+    background: var(--sky);
+    border: var(--line) solid var(--navy);
+    border-radius: var(--r-pill);
+  }
+  .sc-seg__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    font-family: var(--font-bubble);
+    font-size: 1.05rem;
+    white-space: nowrap;
+    color: var(--navy);
+    border: 2px solid transparent;
+    border-radius: var(--r-pill);
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .sc-seg__btn svg {
+    width: 1.1em;
+    flex: none;
+  }
+  .sc-seg__btn[aria-pressed='true'] {
+    color: var(--white);
+    background: var(--blue);
+    border-color: var(--navy);
+    box-shadow: 0 3px 0 var(--navy);
+  }
+  .sc :focus-visible {
+    outline-color: var(--navy);
+  }
+  .sc-close {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    flex: none;
+    color: var(--navy);
+    background: var(--pop);
+    border: var(--line) solid var(--navy);
+    border-radius: 50%;
+    box-shadow: 0 4px 0 var(--navy);
+    transition:
+      translate 0.15s,
+      box-shadow 0.15s,
+      rotate 0.3s var(--ease-pop);
+  }
+  .sc-close svg {
+    width: 24px;
+  }
+  .sc-close:hover {
+    rotate: 90deg;
+  }
+  .sc-close:active {
+    translate: 0 3px;
+    box-shadow: 0 1px 0 var(--navy);
+  }
+
+  /* ---------- Body ---------- */
+  .sc-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'stage side'
+      'stage foot'
+      'stage extra';
+    grid-template-rows: auto auto 1fr;
+    column-gap: clamp(28px, 5vw, 64px);
+    padding: 30px clamp(24px, 4vw, 52px) 34px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .sc-stage {
+    grid-area: stage;
+    position: relative;
+    padding: calc(var(--scw) * 0.32) calc(var(--scw) * 0.16) 12px;
+    align-self: start;
+  }
+  .sc-kc {
+    position: absolute;
+    top: 0;
+    left: calc(50% + var(--scw) * 0.04);
+    width: calc(var(--scw) * 0.46);
+    visibility: hidden; /* only the scan and test steps bring it in */
+    pointer-events: none;
+  }
+  .sc-phone {
+    position: relative;
+    width: var(--scw);
+    aspect-ratio: 1 / 2.02;
+    padding: calc(var(--scw) * 0.04);
+    background: var(--white);
+    border: var(--line) solid var(--navy);
+    border-radius: calc(var(--scw) * 0.16);
+    box-shadow: 8px 9px 0 var(--navy);
+    rotate: -1.5deg;
+  }
+
+  /* ---------- The screen: drawn to look like the real thing ----------
+     Light system greys and blues on purpose, so it can be matched to an iPhone. */
+  .sc-screen {
+    --i-bg: #f2f2f7;
+    --i-cell: #fff;
+    --i-ink: #111114;
+    --i-grey: #6d6d72;
+    --i-faint: #c7c7cc;
+    --i-line: #dcdce1;
+    --i-blue: #0a6cf0;
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border: 2px solid var(--navy);
+    border-radius: calc(var(--scw) * 0.125);
+    background: var(--i-bg);
+    color: var(--i-ink);
+    container-type: inline-size;
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .sc-screen b {
+    font-weight: 600;
+  }
+  .sc-screen i {
+    font-style: normal;
+  }
+  .i-status {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 13cqw;
+    padding: 1cqw 8.5cqw 0;
+    font-size: 4.4cqw;
+  }
+  .i-island {
+    position: absolute;
+    left: 50%;
+    top: 3.2cqw;
+    width: 27cqw;
+    height: 7.6cqw;
+    translate: -50% 0;
+    border-radius: 99px;
+    background: #111114;
+  }
+  .i-status__r {
+    display: flex;
+    align-items: center;
+    gap: 1.6cqw;
+  }
+  .i-sig {
+    width: 4.6cqw;
+    height: 3cqw;
+    background: linear-gradient(to top right, currentColor 50%, transparent 50.5%);
+  }
+  .i-bat {
+    width: 6.6cqw;
+    height: 3.3cqw;
+    border-radius: 1cqw;
+    background: currentColor;
+  }
+
+  .sc-scr {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3.2cqw;
+    padding: 14cqw 4.4cqw 4cqw;
+    font-size: 4.7cqw;
+    background: var(--i-bg);
+    transform-origin: 50% 85%;
+  }
+  .sc-scr[hidden] {
+    display: none;
+  }
+  .i-nav {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    min-height: 9cqw;
+  }
+  .i-nav--title {
+    grid-template-columns: 1fr auto 1fr;
+    gap: 1cqw;
+  }
+  .i-nav--title > :last-child {
+    justify-self: end;
+  }
+  .i-nav > b {
+    text-align: center;
+  }
+  .i-small {
+    font-size: 0.74em;
+    max-width: 44cqw;
+  }
+  .i-link {
+    color: var(--i-blue);
+  }
+  .i-link--off {
+    color: var(--i-faint);
+  }
+  .i-grey {
+    color: var(--i-grey);
+  }
+  .i-plus {
+    display: grid;
+    place-items: center;
+    width: 9cqw;
+    height: 9cqw;
+    font-size: 8cqw;
+    font-weight: 300;
+    line-height: 1;
+    color: var(--i-blue);
+  }
+  .i-large {
+    font-size: 8cqw;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-top: -1cqw;
+  }
+  .i-cap {
+    margin: 1cqw 0 -1.2cqw 3cqw;
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--i-grey);
+  }
+  .i-group {
+    display: flex;
+    flex-direction: column;
+    background: var(--i-cell);
+    border-radius: 3.4cqw;
+  }
+  .i-row {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    min-height: 12.4cqw;
+    padding: 1.6cqw 3.6cqw;
+    border-radius: 3.4cqw;
+  }
+  .i-row + .i-row {
+    box-shadow: inset 0 1px 0 var(--i-line);
+  }
+  .i-row--tall {
+    min-height: 17cqw;
+  }
+  .i-end,
+  .i-chev,
+  .i-tick,
+  .i-toggle {
+    margin-left: auto;
+  }
+  .i-ico {
+    display: grid;
+    place-items: center;
+    width: 8cqw;
+    height: 8cqw;
+    flex: none;
+    border-radius: 2cqw;
+    background: var(--c);
+    color: #fff;
+  }
+  .i-ico svg {
+    width: 74%;
+  }
+  /* Stand-in glyph for apps and triggers we don't draw */
+  .i-ico:empty::after {
+    content: '';
+    width: 42%;
+    height: 42%;
+    border: 0.8cqw solid #fff;
+    border-radius: 50%;
+  }
+  .i-ico--plus {
+    font-size: 6.4cqw;
+    line-height: 1;
+  }
+  .i-chev {
+    width: 2.2cqw;
+    height: 2.2cqw;
+    flex: none;
+    border: solid var(--i-faint);
+    border-width: 0.6cqw 0.6cqw 0 0;
+    rotate: 45deg;
+  }
+  .i-tick {
+    width: 2.6cqw;
+    height: 5cqw;
+    flex: none;
+    margin-right: 1.4cqw;
+    border: solid var(--i-blue);
+    border-width: 0 0.8cqw 0.8cqw 0;
+    rotate: 42deg;
+    translate: 0 -0.6cqw;
+  }
+  .i-toggle {
+    position: relative;
+    width: 12cqw;
+    height: 7.2cqw;
+    flex: none;
+    border-radius: 99px;
+    background: #d8d8dd;
+  }
+  .i-toggle::after {
+    content: '';
+    position: absolute;
+    left: 0.7cqw;
+    top: 0.7cqw;
+    width: 5.8cqw;
+    height: 5.8cqw;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .i-bar {
+    height: 2.8cqw;
+    border-radius: 99px;
+    background: var(--i-line);
+  }
+  .i-two {
+    display: grid;
+    gap: 0.4cqw;
+    min-width: 0;
+  }
+  .i-two b {
+    font-size: 0.92em;
+  }
+  .i-two small {
+    font-size: 0.8em;
+    color: var(--i-grey);
+  }
+  .i-search {
+    display: flex;
+    align-items: center;
+    gap: 1.8cqw;
+    min-height: 9.6cqw;
+    padding: 0 3cqw;
+    color: var(--i-grey);
+    background: #e3e3e9;
+    border-radius: 3cqw;
+  }
+  .i-search--on {
+    color: var(--i-ink);
+  }
+  .i-search--foot {
+    margin-top: auto;
+    margin-bottom: 4cqw;
+  }
+  .i-mag {
+    width: 3.4cqw;
+    height: 3.4cqw;
+    flex: none;
+    border: 0.6cqw solid var(--i-grey);
+    border-radius: 50%;
+    box-shadow: 1.5cqw 1.5cqw 0 -1.1cqw var(--i-grey);
+  }
+  .i-caret {
+    width: 0.5cqw;
+    min-width: 1.5px;
+    height: 1.2em;
+    margin-left: -1.2cqw;
+    background: var(--i-blue);
+    animation: tut-blink 1s steps(1) infinite;
+  }
+  .i-btn {
+    padding: 2.6cqw 5cqw;
+    font-weight: 600;
+    color: #fff;
+    background: var(--i-blue);
+    border-radius: 3.4cqw;
+  }
+  .i-empty {
+    margin: auto 0;
+    display: grid;
+    justify-items: center;
+    gap: 5cqw;
+    color: var(--i-faint);
+  }
+  .i-empty svg {
+    width: 22cqw;
+  }
+  .i-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: auto -4.4cqw -4cqw;
+    padding: 2cqw 2cqw 5cqw;
+    font-size: 3.3cqw;
+    font-weight: 500;
+    color: var(--i-grey);
+    background: #fafafc;
+    box-shadow: 0 -1px 0 var(--i-line);
+  }
+  .i-empty + .i-tabs {
+    margin-top: 0;
+  }
+  .i-tabs span {
+    display: grid;
+    justify-items: center;
+    gap: 0.6cqw;
+    padding: 1cqw 0;
+    border-radius: 3cqw;
+  }
+  .i-tabs svg {
+    width: 7.4cqw;
+  }
+  .i-tabs .is-on {
+    color: var(--i-blue);
+  }
+  /* The system "Ready to Scan" sheet */
+  .i-sheet {
+    position: absolute;
+    left: 2.4cqw;
+    right: 2.4cqw;
+    bottom: 2.4cqw;
+    display: grid;
+    justify-items: center;
+    gap: 3cqw;
+    padding: 6cqw 5cqw 5cqw;
+    background: #fff;
+    border-radius: 9cqw;
+    box-shadow: 0 0 0 100cqh rgb(0 0 0 / 0.22);
+    z-index: 3;
+  }
+  .i-sheet b {
+    font-size: 6cqw;
+    color: var(--i-grey);
+    font-weight: 500;
+  }
+  .i-sheet svg {
+    width: 26cqw;
+  }
+  .i-sheet__btn {
+    width: 100%;
+    padding: 3cqw;
+    text-align: center;
+    font-weight: 600;
+    background: #e3e3e9;
+    border-radius: 3.4cqw;
+  }
+  /* "Name This Tag" alert */
+  .i-shade {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 0.26);
+    z-index: 2;
+  }
+  .i-alert {
+    position: absolute;
+    left: 11cqw;
+    right: 11cqw;
+    top: 30%;
+    display: grid;
+    gap: 3.4cqw;
+    padding-top: 5cqw;
+    text-align: center;
+    background: #f4f4f6;
+    border-radius: 5cqw;
+    z-index: 3;
+  }
+  .i-field {
+    display: flex;
+    align-items: center;
+    gap: 1.6cqw;
+    margin: 0 4cqw;
+    padding: 1.8cqw 2.4cqw;
+    font-size: 0.92em;
+    text-align: left;
+    background: #fff;
+    border: 1px solid var(--i-faint);
+    border-radius: 2cqw;
+  }
+  .i-field .i-caret {
+    margin-left: -1cqw;
+  }
+  .i-alert__btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    color: var(--i-blue);
+    box-shadow: inset 0 1px 0 var(--i-faint);
+  }
+  .i-alert__btns span {
+    padding: 3cqw 0;
+    border-radius: 0 0 5cqw 0;
+  }
+  .i-alert__btns span + span {
+    box-shadow: inset 1px 0 0 var(--i-faint);
+  }
+  /* The action in the editor */
+  .i-card {
+    margin-top: 3cqw;
+    display: flex;
+    align-items: flex-start;
+    gap: 3cqw;
+    padding: 3.6cqw;
+    background: var(--i-cell);
+    border-radius: 4cqw;
+  }
+  .i-sentence {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.6cqw 1.8cqw;
+    min-height: 8cqw;
+    font-weight: 500;
+  }
+  .i-token {
+    padding: 0.8cqw 2.2cqw;
+    color: var(--i-blue);
+    background: #dfeafd;
+    border-radius: 2cqw;
+    white-space: nowrap;
+  }
+  /* Test screen */
+  .sc-scr--home {
+    align-items: center;
+    background: linear-gradient(#cfe0fb, #eef3fd 70%);
+  }
+  .i-clock {
+    margin-top: 12cqw;
+    font-size: 21cqw;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: #1d2c55;
+  }
+  .i-result {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    width: 100%;
+    margin-top: 8cqw;
+    padding: 3.4cqw;
+    background: #fff;
+    border-radius: 5cqw;
+  }
+  .i-result .i-ico {
+    width: 11cqw;
+    height: 11cqw;
+    border-radius: 2.8cqw;
+  }
+  .i-eq {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.9cqw;
+    height: 5cqw;
+    margin-left: auto;
+    margin-right: 1cqw;
+  }
+  .i-eq i {
+    width: 1cqw;
+    height: 100%;
+    border-radius: 99px;
+    background: #ff2d55;
+    transform-origin: 50% 100%;
+    animation: sc-eq 0.9s ease-in-out infinite alternate;
+  }
+  .i-eq i:nth-child(2) {
+    animation-delay: -0.3s;
+    height: 60%;
+  }
+  .i-eq i:nth-child(3) {
+    animation-delay: -0.55s;
+  }
+  .i-eq i:nth-child(4) {
+    animation-delay: -0.15s;
+    height: 70%;
+  }
+  @keyframes sc-eq {
+    to {
+      transform: scaleY(0.35);
+    }
+  }
+  .i-hint {
+    position: absolute;
+    top: 14.5cqw;
+    right: 5cqw;
+    display: flex;
+    align-items: center;
+    gap: 1.4cqw;
+    padding: 1.4cqw 3.4cqw 1.4cqw 2.4cqw;
+    font-family: var(--font-body);
+    font-size: 4.4cqw;
+    font-weight: 650;
+    letter-spacing: 0;
+    color: var(--navy);
+    background: var(--pop);
+    border: 2px solid var(--navy);
+    border-radius: 99px;
+  }
+  .i-hint svg {
+    width: 5cqw;
+  }
+
+  /* ---------- "Press here": a pulsing ring, plus a fingertip or a number ---------- */
+  .sc-press {
+    position: relative;
+    z-index: 4;
+  }
+  .sc-press::after {
+    content: '';
+    position: absolute;
+    inset: -1.4cqw;
+    border: 1.3cqw solid var(--pop);
+    border-radius: 4.4cqw;
+    box-shadow:
+      0 0 0 2px var(--navy),
+      inset 0 0 0 2px var(--navy);
+    pointer-events: none;
+    opacity: var(--sc-mark, 1); /* the script fades the marks in after the screen lands */
+    animation: sc-ring 1.5s var(--ease-out) infinite;
+  }
+  .i-group > .sc-press::after {
+    inset: -0.4cqw;
+  }
+  /* A single word gets more room, and the fingertip sits clear of it */
+  .i-link.sc-press::after,
+  .i-token.sc-press::after {
+    inset: -1.6cqw -2.8cqw;
+  }
+  .i-link.sc-press:not([data-n])::before {
+    right: -7cqw;
+    bottom: -8cqw;
+  }
+  .sc-press::before {
+    content: '';
+    position: absolute;
+    right: -3.4cqw;
+    bottom: -4.4cqw;
+    width: 9cqw;
+    height: 9cqw;
+    border-radius: 50%;
+    border: 2px solid var(--navy);
+    background: oklch(0.879 0.162 90.9 / 0.85);
+    z-index: 1;
+    pointer-events: none;
+    opacity: var(--sc-mark, 1);
+    animation: sc-finger 1.5s var(--ease-out) infinite;
+  }
+  .sc-press[data-n]::before {
+    content: attr(data-n);
+    right: auto;
+    bottom: auto;
+    left: -3.6cqw;
+    top: -4cqw;
+    display: grid;
+    place-items: center;
+    width: 7cqw;
+    height: 7cqw;
+    font-family: var(--font-bubble);
+    font-size: 4.6cqw;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--navy);
+    background: var(--pop);
+    animation: none;
+  }
+  .i-nav .sc-press[data-n]::before {
+    top: auto;
+    bottom: -5.4cqw;
+  }
+  .i-token.sc-press[data-n]::before {
+    top: -6.6cqw;
+    left: calc(50% - 3.5cqw);
+  }
+  @keyframes sc-ring {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    55% {
+      transform: scale(1.06, 1.14);
+    }
+  }
+  @keyframes sc-finger {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    30% {
+      transform: scale(0.74);
+    }
+    55% {
+      transform: scale(1.08);
+    }
+  }
+
+  /* ---------- Side: step number, title, text ---------- */
+  .sc-side {
+    grid-area: side;
+    padding-top: clamp(8px, 4vh, 44px);
+    min-width: 0;
+  }
+  .sc-count {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .sc-count__n {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    flex: none;
+    font-family: var(--font-bubble);
+    font-size: 1.7rem;
+    line-height: 1;
+    color: var(--white);
+    background: var(--blue);
+    border: var(--line) solid var(--navy);
+    border-radius: 50%;
+    box-shadow: 0 4px 0 var(--navy);
+  }
+  .sc-count__of {
+    font-family: var(--font-marker);
+    font-weight: 600;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+  .sc-dots {
+    display: flex;
+    gap: 5px;
+    margin-left: auto;
+  }
+  .sc-dots i {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--navy);
+    border-radius: 50%;
+    background: var(--white);
+    transition:
+      background-color 0.2s,
+      scale 0.3s var(--ease-pop);
+  }
+  .sc-dots i[data-done] {
+    background: var(--blue-soft);
+  }
+  .sc-dots i[data-on] {
+    background: var(--blue);
+    scale: 1.35;
+  }
+  .sc-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sc-steps[hidden],
+  .sc-steps li[hidden] {
+    display: none;
+  }
+  .sc-steps li {
+    min-height: 11.5rem;
+  }
+  .sc-step__h {
+    font-family: var(--font-bubble);
+    font-weight: 400;
+    font-size: var(--step-2);
+    line-height: 1.1;
+    margin-bottom: 10px;
+    text-wrap: balance;
+  }
+  .sc-step__p {
+    max-width: 44ch;
+    color: var(--ink-soft);
+    font-size: var(--step-0);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .sc-foot {
+    grid-area: foot;
+    display: flex;
+    gap: 12px;
+    padding-top: 18px;
+  }
+  .sc-next {
+    min-width: 8.5em;
+  }
+  .sc-extra {
+    grid-area: extra;
+    align-self: end;
+    padding-top: 26px;
+    font-size: var(--step--1);
+    color: var(--ink-soft);
+  }
+  .sc-ver {
+    max-width: 46ch;
+  }
+  .sc-newer {
+    margin-top: 10px;
+    max-width: 46ch;
+  }
+  .sc-newer summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 650;
+    color: var(--navy);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+  .sc-newer ol {
+    margin: 8px 0 0;
+    padding-left: 1.3em;
+  }
+  .sc-newer li {
+    margin-bottom: 4px;
+  }
+
+  /* ---------- Phones: a full-screen sheet ---------- */
+  @media (max-width: 759px) {
+    .sc {
+      --scw: clamp(150px, min(58vw, calc((100dvh - 372px) / 2.26)), 250px);
+      width: 100vw;
+      height: 100dvh;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .sc-head {
+      gap: 10px;
+      padding: 8px 10px 10px;
+    }
+    /* The toggle says what this is; the title stays for screen readers. */
+    .sc-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .sc-close {
+      width: 46px;
+      height: 46px;
+    }
+    .sc-seg {
+      flex: 1;
+      min-width: 0;
+    }
+    .sc-seg__btn {
+      flex: 1;
+      gap: 6px;
+      padding: 0 6px;
+      font-size: 1rem;
+    }
+    .sc-body {
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+    }
+    .sc-stage {
+      align-self: center;
+      padding: calc(var(--scw) * 0.22) calc(var(--scw) * 0.16) 12px;
+    }
+    .sc-side {
+      padding: 0 16px;
+    }
+    .sc-count {
+      margin-bottom: 6px;
+    }
+    .sc-count__n {
+      width: 38px;
+      height: 38px;
+      font-size: 1.2rem;
+      box-shadow: 0 3px 0 var(--navy);
+    }
+    .sc-dots i {
+      width: 10px;
+      height: 10px;
+    }
+    .sc-steps li {
+      min-height: 0;
+    }
+    .sc-step__h {
+      font-size: var(--step-1);
+      margin-bottom: 4px;
+    }
+    .sc-step__p {
+      font-size: 1rem;
+      line-height: 1.42;
+    }
+    .sc-foot {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      margin-top: auto;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: var(--sky);
+      box-shadow: 0 -3px 0 var(--navy);
+    }
+    .sc-foot .btn {
+      flex: 1;
+    }
+    .sc-side {
+      padding-bottom: 16px;
+    }
+    .sc-extra {
+      order: 5;
+      padding: 18px 16px 24px;
+      background: var(--cloud);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sc-press::after,
+    .sc-press::before,
+    .i-eq i,
+    .i-caret {
+      animation: none;
+    }
+    .sc-close:hover {
+      rotate: none;
+    }
   }
 
   /* Paused when off screen (class set by JS) */
