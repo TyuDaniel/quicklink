@@ -120,13 +120,13 @@ export const steps = [
 /** Shop settings. */
 export const shop = {
   currency: '€',
-  /** PLACEHOLDER — set the real price per keychain. */
-  price: 6,
-  /** Faces the customer can pick. Both appear on the poster. */
-  designs: [
-    { id: 'logo', label: 'Quick Link logo' },
-    { id: 'nfc', label: 'Tap waves' },
-  ],
+  /** Price per keychain. */
+  price: 6.99,
+  /**
+   * The keychain design. There is one: the contactless symbol (four waves).
+   * Add another entry here and a design picker appears in the shop again.
+   */
+  designs: [{ id: 'nfc', label: 'Contactless symbol' }],
   /**
    * Print colours. Only the poster's blue-on-white is confirmed.
    * Add more here and a colour picker appears in the shop automatically, e.g.
@@ -140,8 +140,15 @@ export const shop = {
 
 /** How orders and questions reach the team. */
 export const contact = {
-  /** PLACEHOLDER — orders are sent to this address. */
-  email: 'hello@quicklink.example',
+  /** Orders and questions are sent to this address. */
+  email: 'quicklinkworks@gmail.com',
+  /**
+   * Where the order form posts. FormSubmit (formsubmit.co) forwards each order
+   * to the inbox above, no account needed. The very first order sends an
+   * "activate this form" email to that inbox: click it once and every order
+   * after that arrives straight away.
+   */
+  orderEndpoint: 'https://formsubmit.co/ajax/quicklinkworks@gmail.com',
   /** PLACEHOLDER — leave empty ('') to hide the Instagram link. */
   instagram: '',
 };
